@@ -58,9 +58,7 @@ is lit.
 | Range start (fraction) | `0`            | Where the lit arc begins, as a share of the ring (0–1).                                           |
 | Range end (fraction)   | `1`            | Where the lit arc ends. Wraps the seam when it precedes the start; equal values light everything. |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/static.webm" type="video/webm" />
-</video>
+![Static preview](patterns/static.webp)
 
 ---
 
@@ -89,9 +87,7 @@ each other at a fixed offset.
 | Speed (turns/s)   | `0.07`         | Full turns around the ring per second; negative reverses.   |
 | Origin (fraction) | `0`            | Starting position of the blob as a share of the ring (0–1). |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/moving-gaussian.webm" type="video/webm" />
-</video>
+![Moving Gaussian preview](patterns/moving-gaussian.webp)
 
 ---
 
@@ -118,9 +114,7 @@ occasional flecks to a continuous field of light.
 | Density (ring/s) | `0.14`          | Share of the ring igniting per second; `1` means one per light per second. |
 | Decay            | `3`             | Exponential fade rate; higher fades sparkles out faster.                   |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/sparkle.webm" type="video/webm" />
-</video>
+![Sparkle preview](patterns/sparkle.webp)
 
 ---
 
@@ -148,9 +142,7 @@ a soft pastel wash that sits much more comfortably under other layers.
 | Saturation  | `1`     | HSV saturation (0–1); lower values wash the colours toward white. |
 | Value       | `1`     | HSV brightness (0–1).                                             |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/rainbow.webm" type="video/webm" />
-</video>
+![Rainbow preview](patterns/rainbow.webp)
 
 ---
 
@@ -179,9 +171,7 @@ crests. Setting min equal to max produces a flat, uniform fill.
 | Min                   | `0`            | Brightness at the trough of the wave (0–1).               |
 | Max                   | `1`            | Brightness at the crest of the wave (0–1).                |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/sine-wave.webm" type="video/webm" />
-</video>
+![Sine Wave preview](patterns/sine-wave.webp)
 
 ---
 
@@ -211,9 +201,7 @@ end. That makes it easy to confine the movement to one visible section of the in
 | Start (fraction) | `0`             | Where the head starts each pass (0–1).                            |
 | End (fraction)   | `0`             | Where the pass ends. The same start and end loops the whole ring. |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/comet.webm" type="video/webm" />
-</video>
+![Comet preview](patterns/comet.webp)
 
 ---
 
@@ -239,9 +227,7 @@ drift in and out of phase with each other and make a good, low-effort ambient lo
 | Sigma (fraction) | `0.04`         | Width of the Gaussian falloff as a share of the ring (0–1). |
 | Speed (turns/s)  | `0.1`          | Travel rate in full turns per second before it reverses.    |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/bounce.webm" type="video/webm" />
-</video>
+![Bounce preview](patterns/bounce.webp)
 
 ---
 
@@ -268,9 +254,7 @@ fully transparent at the bottom of each cycle and lets whatever is beneath it sh
 | Min        | `0`            | Brightness at the bottom of the cycle (0–1).                   |
 | Max        | `1`            | Brightness at the top of the cycle (0–1).                      |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/pulse.webm" type="video/webm" />
-</video>
+![Pulse preview](patterns/pulse.webp)
 
 ---
 
@@ -295,9 +279,7 @@ you want if you are using it to give one side of a dome a different tone from th
 | Color B          | `247, 77, 77`  | The second of the two blended colours.                           |
 | Drift (cycles/s) | `0.1`          | How fast the gradient slides around the ring; negative reverses. |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/gradient.webm" type="video/webm" />
-</video>
+![Gradient preview](patterns/gradient.webp)
 
 ---
 
@@ -323,9 +305,7 @@ subtle enough that visitors only notice the colour has changed when they look ba
 | Saturation  | `1`     | HSV saturation (0–1); lower values give pastel tints.          |
 | Value       | `1`     | HSV brightness (0–1).                                          |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/color-cycle.webm" type="video/webm" />
-</video>
+![Color Cycle preview](patterns/color-cycle.webp)
 
 ---
 
@@ -351,9 +331,7 @@ step, which controls how busy and how continuously fed the fire is.
 | Cooling  | `55`    | How fast heat is lost each step; higher gives shorter, choppier flames. |
 | Sparking | `0.6`   | Probability (0–1) of a new ember igniting each step; higher is busier.  |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/fire.webm" type="video/webm" />
-</video>
+![Fire preview](patterns/fire.webp)
 
 ---
 
@@ -380,9 +358,7 @@ never blocks what is beneath it.
 | Spacing (fraction) | `0.02`          | Gap between lit dots as a share of the ring (>0 to 1).  |
 | Speed (turns/s)    | `0.05`          | Chase rate in full turns per second; negative reverses. |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/theater-chase.webm" type="video/webm" />
-</video>
+![Theater Chase preview](patterns/theater-chase.webp)
 
 ---
 
@@ -411,9 +387,7 @@ reach for when the aurora should sit underneath something else rather than domin
 | Curtains        | `2`            | Number of bands around the ring; rounded to whole turns.          |
 | Intensity       | `1`            | Overall opacity of the layer (0–1).                               |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/aurora.webm" type="video/webm" />
-</video>
+![Aurora preview](patterns/aurora.webp)
 
 ---
 
@@ -443,9 +417,7 @@ distinct rings to a continuously rippling surface. Origin picks the drop point.
 | Interval (s)       | `2`            | Seconds between drops; must be greater than 0.                  |
 | Origin             | `0.5`          | Drop point as a share of the ring (0–1).                        |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/ripple.webm" type="video/webm" />
-</video>
+![Ripple preview](patterns/ripple.webp)
 
 ---
 
@@ -478,6 +450,4 @@ zero to hold peaks indefinitely. Base hue and hue span colour the display by pos
 | Base hue   | `0`        | Hue in degrees (0–360) at the top of the ring.                              |
 | Hue span   | `300`      | Degrees of hue (−360 to 360) covered from top to bottom; negative reverses. |
 
-<video controls loop muted playsinline width="480">
-  <source src="patterns/audio.webm" type="video/webm" />
-</video>
+![Audio preview](patterns/audio.webp)
