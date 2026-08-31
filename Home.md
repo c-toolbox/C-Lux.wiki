@@ -21,6 +21,7 @@ This page lists every pattern that ships with C-Lux, in the order they appear in
 - [Aurora](#aurora)
 - [Ripple](#ripple)
 - [Audio](#audio)
+- [Video](#video)
 
 ---
 
@@ -308,3 +309,53 @@ Both modes are drawn outward from the top of the ring and mirrored down both sid
 | Back Hz    | `16000`    | The Hz that is mapped to the back of the LED ring.                          |
 
 ![Audio preview](patterns/audio.webp)
+
+## Video
+
+Video paints the ring with a live picture that a capture client streams to
+`POST /api/video`. The browser does all the reduction and posts a *strip* — a single row
+of colors together with its width — so the capture side never needs to know how many
+lights the installation has, and any machine on the dome network can be the source. The
+editor offers a capture panel whenever a Video layer is present, and it can either share
+a screen, a window or a tab, which is how a player or a VJ tool gets its output in here
+without a native integration, or open a camera. In Strip mode the frame collapses to its
+own pixel columns, so a wide, short video maps straight onto the circumference; in
+Fisheye rim mode the client samples a ring just inside a circular image and throws those
+colors outwards, the way an ambient backlight follows the edges of a screen. Sampling is
+averaged in linear light, so a rim that mixes bright and dark patches stays lively
+instead of going muddy.
+
+The pattern itself is about placing that strip and grading it. Rotation turns the strip
+around the ring so the picture lines up with the room, and direction flips which way it
+runs; between them you can match any orientation of the physical strip without moving a
+cable. Fit decides what happens when the strip and the ring are not the same width:
+Smooth interpolates between neighbouring pixels for a soft, continuous image, while
+Sharp takes the nearest one and keeps hard edges hard. When the strip happens to be
+exactly as wide as the ring and nothing is rotated, both fits land on one pixel per
+light. Smoothing averages the picture over time — up to half a second at the top of the
+range — which steadies a noisy or low-light feed at the cost of response; it is a
+time window rather than a rate, so it behaves the same whatever tick rate the server
+runs at.
+
+Saturation pivots each color around its Rec. 709 luma, so pushing it above 1 deepens the
+color without changing how bright the light reads, and the default of `1.2` is a mild
+lift that compensates for the flattening that averaging a whole frame down to one row
+causes. Gamma shapes the tonal curve: above 1 it deepens the darks and lets highlights
+carry the image, below 1 it lifts the shadows so a dim scene still registers on the
+lights. Opacity scales the layer over whatever is beneath it, which is how you keep a
+base wash showing through the video rather than replacing it. The layer also fades
+itself: it takes about four tenths of a second to come up once frames start arriving and
+the same to fall away when the feed goes stale, so stopping a capture dims the ring out
+instead of freezing it on the last frame or cutting to black.
+
+Configuration
+
+| Field | Default | Description |
+| --- | --- | --- |
+| Rotation | 0 | Fraction of the ring to turn the strip by, to line it up with the room (0–1). |
+| Direction | Clockwise | Which way the strip runs around the ring. |
+| Fit | Smooth | Smooth interpolates between pixels; Sharp takes the nearest one. |
+| Smoothing | 0.2 | Temporal averaging window (0–1, up to half a second); steadies a noisy feed. |
+| Saturation | 1.2 | Color boost around each light's luma; 1 leaves the feed as it is. |
+| Gamma | 1 | Above 1 deepens the darks, below 1 lifts them; must be greater than 0. |
+| Opacity | 1 | Overall opacity of the layer (0–1). |
