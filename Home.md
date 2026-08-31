@@ -304,5 +304,7 @@ Both modes are drawn outward from the top of the ring and mirrored down both sid
 | Decay      | `6`        | How fast a peak falls back; `0` holds it.                                   |
 | Base hue   | `0`        | Hue in degrees (0–360) at the top of the ring.                              |
 | Hue span   | `300`      | Degrees of hue (−360 to 360) covered from top to bottom; negative reverses. |
+| Front Hz   | `30`       | The Hz that is mapped to the front of the LED ring.                         |
+| Back Hz    | `16000`    | The Hz that is mapped to the back of the LED ring.                          |
 
 ![Audio preview](patterns/audio.webp)
