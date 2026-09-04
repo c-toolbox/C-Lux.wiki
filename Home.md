@@ -20,6 +20,15 @@ This page lists every pattern that ships with C-Lux, in the order they appear in
 - [Theater Chase](#theater-chase)
 - [Aurora](#aurora)
 - [Ripple](#ripple)
+- [Plasma](#plasma)
+- [Interference](#interference)
+- [Candle](#candle)
+- [Color Temperature](#color-temperature)
+- [Wipe](#wipe)
+- [Meteors](#meteors)
+- [Fireworks](#fireworks)
+- [Rain](#rain)
+- [Lightning](#lightning)
 - [Audio](#audio)
 - [Video](#video)
 
@@ -68,13 +77,17 @@ Sparkle lights individual LEDs at random and lets each one fade back out on its 
 
 Density controls how many sparkles are lit per second, measured as a share of the ring — a value of `1` ignites as many sparkles per second as there are lights, so useful settings are usually well under that. Decay controls how long each one lingers: a high decay gives a hard, camera-flash twinkle, while a low decay leaves the sparkles glowing long enough to overlap and build a shimmer. The two interact, so raising the density while lowering the decay is the quickest way to go from occasional flecks to a continuous field of light.
 
+Color is picked per sparkle rather than set once for the layer. Each one draws a hue at random from a window that begins at the base hue and spans the hue range, so the range is what decides the character: leave it at `0` and every sparkle ignites in the same color, open it a little for a palette that stays within one family, or take it to the full `360°` and the ring becomes confetti, with every point a different color. Saturation sets how strongly those hues read, and its default of `0` washes them out to plain white, which is the classic glitter look and what you get if you never touch the color controls at all.
+
 **Configuration**
 
-| Option           | Default         | Description                                                                |
-| ---------------- | --------------- | -------------------------------------------------------------------------- |
-| Color            | `255, 255, 255` | The color each sparkle ignites at.                                         |
-| Density (ring/s) | `0.14`          | Share of the ring igniting per second; `1` means one per light per second. |
-| Decay            | `3`             | Exponential fade rate; higher fades sparkles out faster.                   |
+| Option           | Default | Description                                                                |
+| ---------------- | ------- | -------------------------------------------------------------------------- |
+| Density (ring/s) | `0.14`  | Share of the ring igniting per second; `1` means one per light per second. |
+| Decay            | `3`     | Exponential fade rate; higher fades sparkles out faster.                   |
+| Hue (°)          | `0`     | Start of the hue window each sparkle draws from, in degrees (0–360).       |
+| Hue range (°)    | `0`     | Width of that window; `0` gives one color, `360` the whole spectrum.       |
+| Saturation       | `0`     | HSV saturation (0–1); `0` gives white sparkles.                            |
 
 ![Sparkle preview](patterns/sparkle.webp)
 
@@ -286,6 +299,171 @@ A front is retired once it has faded below a visible threshold or its two halves
 | Origin             | `0`            | Drop point as a share of the ring (0–1).                        |
 
 ![Ripple preview](patterns/ripple.webp)
+
+---
+
+## Plasma
+
+Plasma is the demoscene effect of the same name reduced to one dimension. Three sine fields of different frequencies are summed at each light and the result is read as a hue rather than as a brightness, so the ring is always fully lit and what moves is the color itself: bands of one tone swell, fold into the next and drift apart again without ever repeating exactly. Because the drift rates are unrelated, there is no cycle length to spot, which makes it a good layer to leave running for a long time.
+
+The base hue anchors the palette and the hue range decides how far the field is allowed to wander from it. A narrow range gives a slow tidal shift within one color family, which is the setting that reads as a sophisticated wash; opening it toward `360` turns the ring into a rolling spectrum. Scale is the number of bands laid around the circumference and is rounded to whole turns so the field stays continuous across the seam, while speed is the drift rate in turns per second and takes negative values to reverse it. The layer is fully opaque, so use the shared Opacity control if it should sit over something else.
+
+**Configuration**
+
+| Option          | Default | Description                                                         |
+| --------------- | ------- | ------------------------------------------------------------------- |
+| Hue (°)         | `200`   | Base hue in degrees (0–360) the field starts from.                  |
+| Hue range (°)   | `140`   | How far the hue wanders from the base; wider gives more colors.     |
+| Scale (turns)   | `2`     | Number of bands around the ring; rounded to whole turns.            |
+| Speed (turns/s) | `0.06`  | Drift rate in full turns per second; negative reverses.             |
+| Saturation      | `0.9`   | HSV saturation (0–1); lower values give a paler, more pastel field. |
+
+---
+
+## Interference
+
+Interference runs two colored waves around the ring in opposite directions and lets them cross. Only the crests of each wave are lit — the troughs are clipped away rather than folded back — so instead of washing into an average the two waves keep their own identity and it is only where they overlap that their colors add up into a brighter, blended node. Those nodes are the point of the pattern: they slide around the ring at their own pace, brighten as the crests line up and vanish again as they separate.
+
+Each wave has its own count and its own speed. The counts are rounded to whole turns so both waves close cleanly at the seam, and setting them close together — `3` and `4`, as they ship — is what gives the slow beat, since two nearby frequencies drift in and out of phase gradually. Pull them further apart for a busier, more granular texture. The speeds are in turns per second and are independent, so giving them opposite signs sends the waves toward each other and makes the nodes stand still or creep, while matching signs makes the whole interference figure travel. Unlit troughs are transparent, so whatever is underneath shows through between the crests.
+
+**Configuration**
+
+| Option            | Default        | Description                                                       |
+| ----------------- | -------------- | ----------------------------------------------------------------- |
+| Color A           | `34, 139, 230` | The color of the first wave.                                      |
+| Color B           | `250, 82, 82`  | The color of the second wave.                                     |
+| Waves A           | `3`            | Crests of the first wave around the ring; rounded to whole turns. |
+| Waves B           | `4`            | Crests of the second wave; counts close together beat slowly.     |
+| Speed A (turns/s) | `0.08`         | Travel rate of the first wave; negative reverses.                 |
+| Speed B (turns/s) | `-0.05`        | Travel rate of the second wave; negative reverses.                |
+
+---
+
+## Candle
+
+Candle gives every light its own slow, independent flicker. Each one picks a random target level, drifts toward it rather than jumping, and occasionally re-aims somewhere else, so neighbouring lights are never in step and the ring wanders the way a room full of candles does. Drifting rather than jumping is what separates it from random noise: the movement is continuous, so the eye reads unsteadiness rather than flicker.
+
+Brightness sets the level the flicker hangs below, and flicker depth sets how far below it the dips reach — at `0` the layer is a flat fill, and near `1` the lights drop almost to black at the bottom of a dip. Flicker rate is how often each light re-aims per second, which controls the character more than anything else: a few per second is a large, lazy flame, and a high rate becomes a nervous guttering. The default color is the warm orange of a real flame, but a cold blue-white makes the same motion read as a bad fluorescent tube instead.
+
+**Configuration**
+
+| Option          | Default        | Description                                                   |
+| --------------- | -------------- | ------------------------------------------------------------- |
+| Color           | `255, 147, 41` | The color of the flame.                                       |
+| Brightness      | `1`            | Level the flicker hangs below (0–1).                          |
+| Flicker depth   | `0.45`         | How far each dip falls below that level (0–1).                |
+| Flicker (per s) | `6`            | How often each light re-aims per second; higher is twitchier. |
+
+---
+
+## Color Temperature
+
+Color Temperature fills the ring with a white of a chosen correlated color temperature, from the deep amber of a candle at the bottom of the range to the blue cast of overcast daylight at the top. The color comes from an approximation of the black-body locus rather than from a hand-picked RGB value, which means the whites sit where a camera and the eye expect them to and a scene lit by it looks lit rather than tinted.
+
+It is the pattern to use for practical light: house lights between shows, a working white for a build day, or a warm base under a colored effect. Brightness dims by scaling the color itself instead of the layer's alpha, so a dimmed Color Temperature layer still fully covers what is beneath it rather than letting it bleed through — a flat, opaque floor for the stack. There is nothing to animate, so the layer costs nothing to run; fading between two temperatures is done by crossfading two of them with the shared Opacity control.
+
+**Configuration**
+
+| Option          | Default | Description                                                                 |
+| --------------- | ------- | --------------------------------------------------------------------------- |
+| Temperature (K) | `2700`  | White point in kelvin (1000–12000); 2700 K is a warm bulb, 6500 K daylight. |
+| Brightness      | `1`     | Dims the white by scaling the color, so the layer stays opaque (0–1).       |
+
+---
+
+## Wipe
+
+Wipe sweeps one color across the ring, then sweeps the other back over it, the transition a broadcast graphic makes. A front travels out from the origin laying down the incoming color, and once it has covered the whole circumference the two colors swap roles and the next sweep begins. It is the most deliberate pattern in the collection — there is nothing random in it — which is what makes it useful for punctuation: marking the end of a section, counting a room in, or flipping the whole installation from one state to another.
+
+Speed is the sweep rate in turns per second, so a value of `0.3` takes a little over three seconds per pass. The hold is a pause that only happens once the ring is back to color A, so the cycle is sweep, sweep, wait rather than an even metronome, and setting it long makes each pair of wipes read as a discrete event. Blur softens the front and is worth a little of: the edges of the sweep and the seam at the origin are merged as they meet, so a wide blur turns the hard front into a travelling gradient without leaving a dip where they cross. Origin picks where each sweep starts and direction which way it runs.
+
+**Configuration**
+
+| Option            | Default         | Description                                              |
+| ----------------- | --------------- | -------------------------------------------------------- |
+| Color A           | `255, 255, 255` | The color the ring returns to, and pauses on.            |
+| Color B           | `34, 139, 230`  | The color swept over it.                                 |
+| Speed (turns/s)   | `0.3`           | Sweep rate in full turns per second; must be above 0.    |
+| Hold (s)          | `0.5`           | Pause once the ring is back to color A.                  |
+| Direction         | `Forward`       | Which way the front travels around the ring.             |
+| Blur (fraction)   | `0.05`          | Width of the softened edge as a share of the ring (0–1). |
+| Origin (fraction) | `0`             | Where each sweep starts, as a share of the ring (0–1).   |
+
+---
+
+## Meteors
+
+Meteors launches streaks that appear at random points on the ring and run off trailing a fading tail. Where Comet is one head on a fixed path, this is a population: several are usually in flight at once, each with its own speed, tail length and color, and none of them lasts. A meteor grows its tail as it leaves rather than appearing with a full one, and once it has covered a turn the tail catches up with the head so the whole streak collapses to a point instead of blinking out.
+
+Rate is the expected number of launches per second and is the main density control. Speed and tail set the averages, and variation is what makes the field feel natural: at `0` every meteor is identical, and toward `1` they range widely on both, with max speed capping how fast any single one can end up. The colors field takes a list and each meteor picks one at random, so a couple of related tones give a shower that is varied without being a rainbow. Direction runs them all one way or, set to Both, sends each one whichever way it likes, which reads more like a shower and less like a chase.
+
+**Configuration**
+
+| Option              | Default         | Description                                                       |
+| ------------------- | --------------- | ----------------------------------------------------------------- |
+| Colors              | `255, 255, 255` | List of colors; each meteor picks one at random.                  |
+| Rate (per s)        | `1`             | Expected launches per second.                                     |
+| Speed (turns/s)     | `0.4`           | Average travel rate in full turns per second; must be above 0.    |
+| Max speed (turns/s) | `1`             | Upper limit for a single meteor once variation is applied.        |
+| Tail (fraction)     | `0.08`          | Average trail length as a share of the ring (>0 to 1).            |
+| Variation           | `0.4`           | How much speed and tail differ from one meteor to the next (0–1). |
+| Direction           | `Forward`       | Forward, backward, or Both to let each meteor pick.               |
+
+---
+
+## Fireworks
+
+Fireworks fires shells from a launch point and bursts them somewhere out along the ring. A shell is a small, nearly white dot with a short trail that travels for a random distance — between a sixth and half a turn — before it detonates into a pair of fronts that expand away from each other and fade as they go. Every shell picks its own hue, and because the contributions of overlapping bursts are added together rather than blended, two bursts that meet flash brighter and whiter where they cross, exactly the way real ones do.
+
+Rate is the expected number of launches per second and is best kept low; the pattern is at its best when a burst is an event rather than a texture. Speed governs both the flight of the shells and the expansion of the fronts, so raising it makes the whole display snappier. Burst sets how far a front reaches before it is retired and decay how quickly it fades on the way, and the two together are the difference between a tight crack of light and a wide, lingering bloom. The launch point places the mortar, and saturation controls how strongly the randomly chosen hues read — pull it down for a smoke-and-sparks look rather than a color show.
+
+**Configuration**
+
+| Option           | Default | Description                                                |
+| ---------------- | ------- | ---------------------------------------------------------- |
+| Rate (per s)     | `0.6`   | Expected launches per second.                              |
+| Speed (turns/s)  | `0.6`   | Shell travel and front expansion rate; must be above 0.    |
+| Burst (fraction) | `0.15`  | How far a front reaches before it is retired (>0 to 1).    |
+| Decay            | `1.5`   | Fade rate of a burst; higher gives a shorter flash.        |
+| Launch point     | `0.5`   | Where shells are fired from, as a share of the ring (0–1). |
+| Saturation       | `1`     | How strong the randomly chosen hues are (0–1).             |
+
+---
+
+## Rain
+
+Rain drops points of light in at the top of the ring and runs them down both sides toward the bottom, so the two halves fill in the way water runs down a dome. Each drop trails a short fading tail behind it, and when it reaches the bottom it leaves a splash: a brief flash on the lowest few lights that fades at a fixed rate. Because every drop lands on the same lights, busy rain keeps a shimmer pooled at the bottom of the ring while the sides stay sparse.
+
+Rate is the expected number of drops per second and takes the pattern from an occasional trickle to a downpour. Speed is how fast they fall, in turns per second, and trail sets how long each streak is as a share of the ring — a long trail at a high speed smears into continuous streaks, while a short one at a low speed keeps the drops as distinct points. Splash is the brightness of the landing flash and can be taken to `0` to switch it off entirely, which turns the pattern into a quieter fall with nothing collecting at the bottom.
+
+**Configuration**
+
+| Option           | Default        | Description                                                  |
+| ---------------- | -------------- | ------------------------------------------------------------ |
+| Color            | `77, 171, 247` | The color of the drops and their splashes.                   |
+| Rate (drops/s)   | `4`            | Expected number of drops per second.                         |
+| Speed (turns/s)  | `0.5`          | Fall rate in full turns per second; must be above 0.         |
+| Trail (fraction) | `0.05`         | Length of the streak behind a drop (>0 to 1).                |
+| Splash           | `0.8`          | Brightness of the flash where a drop lands; `0` disables it. |
+
+---
+
+## Lightning
+
+Lightning strikes an arc of the ring, flashes it a few times in a quick stutter and then leaves the ring dark for an uneven wait before the next strike. Each strike picks a fresh arc and a fresh number of flashes, and the wait between strikes is drawn from an exponential distribution rather than counted off a clock, so the storm never settles into a rhythm — which is the whole point, since a regular flash reads as a fault rather than as weather.
+
+Strikes per second is the average rate, and flashes is the upper bound on the stutter, with each strike firing a random number up to it. Coverage is how much of the ring a strike lights, though the actual arc is jittered around it so no two strikes are the same size, and decay is how fast each flash falls away — high values give the hard snap of a real bolt, lower ones a rolling sheet-lightning glow. Softness fades the arc out toward both of its ends instead of cutting off at the last light: it is the share of the arc given over to the ramp, so `0` restores a hard-edged block and larger values leave the strike with no flat section at all, just a bright core falling away on both sides.
+
+**Configuration**
+
+| Option              | Default         | Description                                                        |
+| ------------------- | --------------- | ------------------------------------------------------------------ |
+| Color               | `200, 220, 255` | The color of the flash.                                            |
+| Strikes (per s)     | `0.4`           | Average strikes per second; the spacing is random.                 |
+| Flashes             | `3`             | Upper bound; each strike fires a random number up to this.         |
+| Coverage (fraction) | `0.4`           | Share of the ring a strike lights, jittered per strike.            |
+| Decay               | `8`             | Fade rate of a flash; higher gives a harder snap.                  |
+| Softness            | `0.35`          | Share of the arc that fades out at each end; `0` cuts off sharply. |
 
 ---
 
