@@ -2,7 +2,7 @@
 
 Every look in C-Lux is built by stacking pattern layers. A pattern is a small animation that paints the whole ring on every tick, together with an alpha channel that says how strongly it covers the layers beneath it. The server blends the stack from the bottom up into a single frame and pushes that frame out over Art-Net, so a finished look is usually two or three patterns on top of each other rather than one clever effect: a gradient wash for the base tone, a comet or a ripple for movement, and a sparkle on top for texture.
 
-This page lists every pattern that ships with C-Lux, in the order they appear in the editor's _Add pattern_ menu. In addition to the options documented below, every pattern has a **Name** — a unique label used to identify it in the API and in saved scenes — and an **Enabled** toggle, which leaves the layer in the list but skips it while blending. Positions, widths and speeds are expressed as fractions of the ring rather than in light counts, so a pattern keeps its look if the installation is later rebuilt with a different number of LEDs.
+This page lists every pattern that ships with C-Lux, in the order they appear in the editor's _Add pattern_ menu. In addition to the options documented below, every pattern has three shared controls: a **Name**, a unique label used to identify it in the API and in saved scenes; an **Enabled** toggle, which leaves the layer in the list but skips it while blending; and **Opacity**, which scales how strongly the layer covers the ones beneath it, so any pattern can be dropped back to a hint of itself over a base wash. Positions, widths and speeds are expressed as fractions of the ring rather than in light counts, so a pattern keeps its look if the installation is later rebuilt with a different number of LEDs.
 
 ## Contents
 
@@ -88,12 +88,12 @@ Cycles decides how many complete rainbows are laid around the circumference: one
 
 **Configuration**
 
-| Option      | Default | Description                                                       |
-| ----------- | ------- | ----------------------------------------------------------------- |
-| Speed (°/s) | `60`    | Hue scroll rate in degrees per second; negative reverses.         |
-| Cycles      | `1`     | Number of complete rainbows laid around the ring.                 |
-| Saturation  | `1`     | HSV saturation (0–1); lower values wash the colors toward white.  |
-| Value       | `1`     | HSV brightness (0–1).                                             |
+| Option      | Default | Description                                                      |
+| ----------- | ------- | ---------------------------------------------------------------- |
+| Speed (°/s) | `60`    | Hue scroll rate in degrees per second; negative reverses.        |
+| Cycles      | `1`     | Number of complete rainbows laid around the ring.                |
+| Saturation  | `1`     | HSV saturation (0–1); lower values wash the colors toward white. |
+| Value       | `1`     | HSV brightness (0–1).                                            |
 
 ![Rainbow preview](patterns/rainbow.webp)
 
@@ -283,7 +283,7 @@ A front is retired once it has faded below a visible threshold or its two halves
 | Width (ring share) | `0.04`         | Thickness of each front as a share of the ring (>0 to 1).       |
 | Decay              | `0.5`          | Fade rate of a front; higher retires ripples sooner.            |
 | Interval (s)       | `2`            | Seconds between drops; must be greater than 0.                  |
-| Origin             | `0.5`          | Drop point as a share of the ring (0–1).                        |
+| Origin             | `0`            | Drop point as a share of the ring (0–1).                        |
 
 ![Ripple preview](patterns/ripple.webp)
 
@@ -291,43 +291,46 @@ A front is retired once it has faded below a visible threshold or its two halves
 
 ## Audio
 
-Audio visualises the sound a capture client streams to `POST /api/audio`. The browser does the analysis and posts frames containing 32 band magnitudes plus an overall level; the pattern keeps a peak-following value per band that jumps straight to a new peak and then falls off, so the lights track transients crisply instead of flickering at the frame rate. Because the analysis happens in the browser, any machine on the dome network with a microphone or a loopback device can become the audio source — the editor offers a capture panel whenever an Audio layer is present.
+Audio visualises the sound a capture client streams to `POST /api/audio`. The browser does the analysis and posts frames containing 32 band magnitudes plus an overall level; the pattern keeps a peak-following value per band that jumps straight to a new peak and then falls off, so the lights track transients crisply instead of flickering at the frame rate. Because the analysis happens in the browser, any machine on the dome network with a microphone or a loopback device can become the audio source — both the landing page and the editor grow a capture panel whenever an Audio layer is enabled.
 
-Both modes are drawn outward from the top of the ring and mirrored down both sides. In **Spectrum** mode bass sits at the top and treble at the bottom, with the 32 bands interpolated across the lights so the ring shows a smooth curve rather than hard steps. In **VU meter** mode the ring fills down from the top in proportion to overall loudness, with the light at the tip dimmed to feather the end of the meter. Gain scales the incoming signal, the noise gate rescales everything below it to silence so a quiet room stays dark, and decay controls how quickly peaks fall back — set it to zero to hold peaks indefinitely. Base hue and hue span color the display by position, so a span of 300° runs the ring through most of the spectrum and a negative span runs it backwards.
+Both modes are drawn outward from the top of the ring and mirrored down both sides. In **Spectrum** mode bass sits at the top and treble at the bottom, with the 32 bands interpolated across the lights so the ring shows a smooth curve rather than hard steps. In **VU meter** mode the ring fills down from the top in proportion to overall loudness, with the light at the tip dimmed to feather the end of the meter. Gain scales the incoming signal, the noise gate rescales everything below it to silence so a quiet room stays dark, and decay controls how quickly peaks fall back — set it to zero to hold peaks indefinitely. Base hue and hue span color the display by position, so a span of 300° runs the ring through most of the spectrum and a negative span runs it backwards. The front and back frequencies narrow what the ring covers: pulling them in around the range that actually carries the music spends every light on it instead of on empty sub-bass and air.
 
 **Configuration**
 
-| Option     | Default    | Description                                                                 |
-| ---------- | ---------- | --------------------------------------------------------------------------- |
-| Mode       | `Spectrum` | `Spectrum` maps frequency bands around the ring; `VU meter` shows loudness. |
-| Gain       | `1`        | Multiplier applied to the incoming signal before gating.                    |
-| Noise gate | `0.05`     | Level below which the signal reads as silence (0–1).                        |
-| Decay      | `6`        | How fast a peak falls back; `0` holds it.                                   |
-| Base hue   | `0`        | Hue in degrees (0–360) at the top of the ring.                              |
-| Hue span   | `300`      | Degrees of hue (−360 to 360) covered from top to bottom; negative reverses. |
-| Front Hz   | `30`       | The Hz that is mapped to the front of the LED ring.                         |
-| Back Hz    | `16000`    | The Hz that is mapped to the back of the LED ring.                          |
+| Option          | Default    | Description                                                                 |
+| --------------- | ---------- | --------------------------------------------------------------------------- |
+| Mode            | `Spectrum` | `Spectrum` maps frequency bands around the ring; `VU meter` shows loudness. |
+| Gain            | `1`        | Multiplier applied to the incoming signal before gating.                    |
+| Noise gate      | `0.05`     | Level below which the signal reads as silence (0–1).                        |
+| Decay           | `6`        | How fast a peak falls back; `0` holds it.                                   |
+| Base hue        | `0`        | Hue in degrees (0–360) at the top of the ring.                              |
+| Hue span        | `300`      | Degrees of hue (−360 to 360) covered from top to bottom; negative reverses. |
+| Front frequency | `30`       | Frequency in Hz shown at the top of the ring.                               |
+| Back frequency  | `16000`    | Frequency in Hz shown at the bottom of the ring.                            |
 
 ![Audio preview](patterns/audio.webp)
 
+---
+
 ## Video
 
-Video paints the ring with a live picture that a capture client streams to `POST /api/video`. The browser does all the reduction and posts a *strip* — a single row of colors together with its width — so the capture side never needs to know how many lights the installation has, and any machine on the dome network can be the source. The editor offers a capture panel whenever a Video layer is present, and it can either share a screen, a window or a tab, which is how a player or a VJ tool gets its output in here without a native integration, or open a camera. In Strip mode the frame collapses to its own pixel columns, so a wide, short video maps straight onto the circumference; in Fisheye rim mode the client samples a ring just inside a circular image and throws those colors outwards, the way an ambient backlight follows the edges of a screen. Sampling is averaged in linear light, so a rim that mixes bright and dark patches stays lively instead of going muddy.
+Video paints the ring with a live picture that a capture client streams to `POST /api/video`. The browser does all the reduction and posts a _strip_ — a single row of colors together with its width — so the capture side never needs to know how many lights the installation has, and any machine on the dome network can be the source. Both the landing page and the editor grow a capture panel whenever a Video layer is enabled, and it can either share a screen, a window or a tab, which is how a player or a VJ tool gets its output in here without a native integration, or open a camera.
+
+The panel has two modes and a preview that draws what is being read on top of the feed. In **Strip** mode the frame collapses to its own pixel columns, so a wide, short video maps straight onto the circumference; the strip position and height sliders pick the band of the frame that gets flattened. In **Fisheye rim** mode the client samples a ring just inside a circular image and throws those colors outwards, the way an ambient backlight follows the edges of a screen: center X and Y place the circle, radius sizes it, ring width thickens it from a single circle of pixels into a band that is averaged across, and rotation drags the feed's "up" onto the top of the light ring. The radius is measured against the shorter side of the frame, so the sampled ring stays a circle on a 16:9 feed instead of stretching into an ellipse. Sampling is averaged in linear light, so a rim that mixes bright and dark patches stays lively instead of going muddy.
 
 The pattern itself is about placing that strip and grading it. Rotation turns the strip around the ring so the picture lines up with the room, and direction flips which way it runs; between them you can match any orientation of the physical strip without moving a cable. Fit decides what happens when the strip and the ring are not the same width: Smooth interpolates between neighbouring pixels for a soft, continuous image, while Sharp takes the nearest one and keeps hard edges hard. When the strip happens to be exactly as wide as the ring and nothing is rotated, both fits land on one pixel per light. Smoothing averages the picture over time — up to half a second at the top of the range — which steadies a noisy or low-light feed at the cost of response; it is a time window rather than a rate, so it behaves the same whatever tick rate the server runs at.
 
-Saturation pivots each color around its Rec. 709 luma, so pushing it above 1 deepens the color without changing how bright the light reads, and the default of `1.2` is a mild lift that compensates for the flattening that averaging a whole frame down to one row causes. Gamma shapes the tonal curve: above 1 it deepens the darks and lets highlights carry the image, below 1 it lifts the shadows so a dim scene still registers on the lights. Opacity scales the layer over whatever is beneath it, which is how you keep a base wash showing through the video rather than replacing it. The layer also fades itself: it takes about four tenths of a second to come up once frames start arriving and the same to fall away when the feed goes stale, so stopping a capture dims the ring out instead of freezing it on the last frame or cutting to black.
+Saturation pivots each color around its Rec. 709 luma, so pushing it above 1 deepens the color without changing how bright the light reads, and the default of `1.2` is a mild lift that compensates for the flattening that averaging a whole frame down to one row causes. Gamma shapes the tonal curve: above 1 it deepens the darks and lets highlights carry the image, below 1 it lifts the shadows so a dim scene still registers on the lights. To keep a base wash showing through the video rather than replacing it, pull back the shared Opacity control. The layer also fades itself: it takes about four tenths of a second to come up once frames start arriving and the same to fall away when the feed goes stale, so stopping a capture dims the ring out instead of freezing it on the last frame or cutting to black.
 
-Configuration
+**Configuration**
 
-| Field | Default | Description |
-| --- | --- | --- |
-| Rotation | 0 | Fraction of the ring to turn the strip by, to line it up with the room (0–1). |
-| Direction | Clockwise | Which way the strip runs around the ring. |
-| Fit | Smooth | Smooth interpolates between pixels; Sharp takes the nearest one. |
-| Smoothing | 0.2 | Temporal averaging window (0–1, up to half a second); steadies a noisy feed. |
-| Saturation | 1.2 | Color boost around each light's luma; 1 leaves the feed as it is. |
-| Gamma | 1 | Above 1 deepens the darks, below 1 lifts them; must be greater than 0. |
-| Opacity | 1 | Overall opacity of the layer (0–1). |
+| Option     | Default     | Description                                                                   |
+| ---------- | ----------- | ----------------------------------------------------------------------------- |
+| Rotation   | `0`         | Fraction of the ring to turn the strip by, to line it up with the room (0–1). |
+| Direction  | `Clockwise` | Which way the strip runs around the ring.                                     |
+| Fit        | `Smooth`    | Smooth interpolates between pixels; Sharp takes the nearest one.              |
+| Smoothing  | `0.2`       | Temporal averaging window (0–1, up to half a second); steadies a noisy feed.  |
+| Saturation | `1.2`       | Color boost around each light's luma; 1 leaves the feed as it is.             |
+| Gamma      | `1`         | Above 1 deepens the darks, below 1 lifts them; must be greater than 0.        |
 
 ![Video preview](patterns/video.webp)
