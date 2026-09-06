@@ -318,6 +318,8 @@ The base hue anchors the palette and the hue range decides how far the field is 
 | Speed (turns/s) | `0.06`  | Drift rate in full turns per second; negative reverses.             |
 | Saturation      | `0.9`   | HSV saturation (0–1); lower values give a paler, more pastel field. |
 
+![Plasma preview](patterns/plasma.webp)
+
 ---
 
 ## Interference
@@ -337,6 +339,8 @@ Each wave has its own count and its own speed. The counts are rounded to whole t
 | Speed A (turns/s) | `0.08`         | Travel rate of the first wave; negative reverses.                 |
 | Speed B (turns/s) | `-0.05`        | Travel rate of the second wave; negative reverses.                |
 
+![Interference preview](patterns/interference.webp)
+
 ---
 
 ## Candle
@@ -354,6 +358,8 @@ Brightness sets the level the flicker hangs below, and flicker depth sets how fa
 | Flicker depth   | `0.45`         | How far each dip falls below that level (0–1).                |
 | Flicker (per s) | `6`            | How often each light re-aims per second; higher is twitchier. |
 
+![Candle preview](patterns/candle.webp)
+
 ---
 
 ## Color Temperature
@@ -368,6 +374,8 @@ It is the pattern to use for practical light: house lights between shows, a work
 | --------------- | ------- | --------------------------------------------------------------------------- |
 | Temperature (K) | `2700`  | White point in kelvin (1000–12000); 2700 K is a warm bulb, 6500 K daylight. |
 | Brightness      | `1`     | Dims the white by scaling the color, so the layer stays opaque (0–1).       |
+
+![Color Temperature preview](patterns/color-temperature.webp)
 
 ---
 
@@ -389,6 +397,8 @@ Speed is the sweep rate in turns per second, so a value of `0.3` takes a little 
 | Blur (fraction)   | `0.05`          | Width of the softened edge as a share of the ring (0–1). |
 | Origin (fraction) | `0`             | Where each sweep starts, as a share of the ring (0–1).   |
 
+![Wipe preview](patterns/wipe.webp)
+
 ---
 
 ## Meteors
@@ -409,6 +419,8 @@ Rate is the expected number of launches per second and is the main density contr
 | Variation           | `0.4`           | How much speed and tail differ from one meteor to the next (0–1). |
 | Direction           | `Forward`       | Forward, backward, or Both to let each meteor pick.               |
 
+![Meteors preview](patterns/meteors.webp)
+
 ---
 
 ## Fireworks
@@ -428,6 +440,8 @@ Rate is the expected number of launches per second and is best kept low; the pat
 | Launch point     | `0.5`   | Where shells are fired from, as a share of the ring (0–1). |
 | Saturation       | `1`     | How strong the randomly chosen hues are (0–1).             |
 
+![Fireworks preview](patterns/fireworks.webp)
+
 ---
 
 ## Rain
@@ -445,6 +459,8 @@ Rate is the expected number of drops per second and takes the pattern from an oc
 | Speed (turns/s)  | `0.5`          | Fall rate in full turns per second; must be above 0.         |
 | Trail (fraction) | `0.05`         | Length of the streak behind a drop (>0 to 1).                |
 | Splash           | `0.8`          | Brightness of the flash where a drop lands; `0` disables it. |
+
+![Rain preview](patterns/rain.webp)
 
 ---
 
@@ -464,6 +480,8 @@ Strikes per second is the average rate, and flashes is the upper bound on the st
 | Coverage (fraction) | `0.4`           | Share of the ring a strike lights, jittered per strike.            |
 | Decay               | `8`             | Fade rate of a flash; higher gives a harder snap.                  |
 | Softness            | `0.35`          | Share of the arc that fades out at each end; `0` cuts off sharply. |
+
+![Lightning preview](patterns/lightning.webp)
 
 ---
 
