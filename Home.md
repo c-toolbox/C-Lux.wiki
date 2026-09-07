@@ -31,6 +31,19 @@ This page lists every pattern that ships with C-Lux, in the order they appear in
 - [Lightning](#lightning)
 - [Audio](#audio)
 - [Video](#video)
+- [The HTTP API](#the-http-api)
+  - [Base URL and conventions](#base-url-and-conventions)
+  - [Authentication](#authentication)
+  - [Endpoint summary](#endpoint-summary)
+  - [Pattern endpoints](#patterns-1)
+  - [Scenes](#scenes)
+  - [House controls](#house-controls)
+  - [Debug overrides](#debug-overrides)
+  - [Capture ingest](#capture-ingest)
+  - [NDI](#ndi)
+  - [The frame stream](#the-frame-stream)
+  - [Configuration](#configuration)
+- [Pattern parameters](#pattern-parameters)
 
 ---
 
@@ -530,3 +543,706 @@ Saturation pivots each color around its Rec. 709 luma, so pushing it above 1 dee
 | Gamma      | `1`         | Above 1 deepens the darks, below 1 lifts them; must be greater than 0.        |
 
 ![Video preview](patterns/video.webp)
+
+---
+
+# The HTTP API
+
+Everything the web interface does, it does by calling a plain HTTP API on the same server, and nothing is held back for the UI's private use. A show-control system, an automation script, a stream-deck macro or a second console can drive the lights the same way: add and tune pattern layers, recall or replace scenes, pull the master blackout, dim the projector side of the dome, set the work light, feed audio or video frames to a reactive layer, and subscribe to the blended frame as it is sent to the fixtures.
+
+This section documents every endpoint in enough detail to write a client from scratch. It is self-contained; you do not need to have read the shorter table in the project README.
+
+## Base URL and conventions
+
+Every endpoint lives under the `/api` prefix on the server's HTTP port (`server.port` in `config.json`, `8787` by default). In a development run the Vite dev server on port `5173` proxies `/api` through to it; in a production run the same process serves both the API and the built UI, so there is a single origin.
+
+- **CORS** is open (`Access-Control-Allow-Origin: *`), so a browser client hosted elsewhere can call the API directly.
+- **Request bodies** are JSON (`Content-Type: application/json`) unless noted otherwise. `POST /api/video` takes a binary body; a missing or empty body is treated as `{}`.
+- **Response bodies** are JSON, except the two binary endpoints (`GET /api/ndi/preview`, and the `text/event-stream` of `GET /api/stream`). Successful calls that have nothing to return answer `204 No Content`.
+- **Errors** always have the shape `{ "error": "<message>" }` with an appropriate status code. A malformed body is `400`, a missing editor token is `401`, a missing pattern or scene is `404`, an unknown path under `/api` is `404` (`{ "error": "Not found" }`), and an unexpected server fault is `500`. The message is meant to be shown to a person; do not switch on its text.
+- **Names** (pattern names, scene names) are used both as map keys and as URL path segments, so URL-encode them in a path (`/api/scenes/My%20Look`). A name is trimmed of surrounding whitespace, must be 1–60 characters, and may contain only letters, numbers, spaces and the characters `-` `_` `.` `'`. The name `solid-color` is reserved (see [The solid color layer](#the-solid-color-layer)).
+- **Numbers** in any request must be finite. `null`, `NaN`, `Infinity` and numeric strings are all rejected with `400`.
+- The server keeps its state in memory. The **active pattern list is not persisted** — it survives only if saved as a scene — while **scenes and `config.json` are written to disk**. A restart clears the active patterns, every editor session token, the blackout/half-light/debug flags and the solid color layer.
+
+## Authentication
+
+The editor-only endpoints (marked 🔒 below) are guarded by a shared password, `server.editPassword` in `config.json`.
+
+If the password is **empty**, protection is off entirely: every endpoint is open and the `Authorization` header is ignored. This is the default and is intended for a closed installation network.
+
+If the password is **set**, a 🔒 endpoint needs an `Authorization: Bearer <token>` header. A token is obtained by posting the password and is valid for 12 hours or until the server restarts, whichever comes first.
+
+| Method | Path               | Body                     | Response                                                                                                                                   |
+| ------ | ------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/auth`        | —                        | `{ "authenticated": bool, "required": bool }` — whether the caller's token is currently valid, and whether a password is configured at all |
+| `POST` | `/api/auth/login`  | `{ "password": string }` | `{ "token": string }`                                                                                                                      |
+| `POST` | `/api/auth/logout` | — (token in header)      | `204`; the token is revoked                                                                                                                |
+
+`POST /api/auth/login` answers `401 { "error": "Incorrect password" }` on a wrong password, `409` if no password is configured, and `429` once ten passwords have been rejected — a five-minute lockout that applies to every caller, since the password is shared. On success the token should be sent with every subsequent 🔒 request. A `401` from any endpoint means the token has expired or been invalidated (for example by a password change from the config page) and a new one must be obtained.
+
+Endpoints **not** marked 🔒 never require a token — this includes the whole of the house-control surface (blackout, half-light, solid color), applying and unapplying scenes, the capture ingest endpoints, and the frame stream — so an operator panel works without the password.
+
+## Endpoint summary
+
+| Method      | Path                          | Auth | Purpose                                       |
+| ----------- | ----------------------------- | :--: | --------------------------------------------- |
+| `GET`       | `/api/patterns`               |      | List the active pattern layers                |
+| `POST`      | `/api/patterns`               |  🔒  | Add a pattern layer                           |
+| `PATCH`     | `/api/patterns/:name`         |  🔒  | Change a pattern's parameters                 |
+| `PUT`       | `/api/patterns/:name/enabled` |  🔒  | Mute or unmute a layer                        |
+| `DELETE`    | `/api/patterns/:name`         |  🔒  | Remove a layer                                |
+| `POST`      | `/api/patterns/reorder`       |  🔒  | Reorder the layers (blend order)              |
+| `POST`      | `/api/patterns/clear`         |      | Remove every layer                            |
+| `GET`       | `/api/scenes`                 |      | List saved scenes                             |
+| `GET`       | `/api/scenes/applied`         |      | Names of the scenes currently switched on     |
+| `POST`      | `/api/scenes`                 |  🔒  | Save the active layers as a scene             |
+| `POST`      | `/api/scenes/import`          |  🔒  | Add a scene from an exported object           |
+| `POST`      | `/api/scenes/reorder`         |  🔒  | Reorder the scene list                        |
+| `PATCH`     | `/api/scenes/:name`           |  🔒  | Rename a scene                                |
+| `DELETE`    | `/api/scenes/:name`           |  🔒  | Delete a scene                                |
+| `POST`      | `/api/scenes/:name/apply`     |      | Add a scene's layers to the active list       |
+| `POST`      | `/api/scenes/:name/unapply`   |      | Remove a scene's layers from the active list  |
+| `POST`      | `/api/scenes/:name/replace`   |      | Replace the active list with a scene          |
+| `GET` `PUT` | `/api/blackout`               |      | Read / set the master blackout                |
+| `GET` `PUT` | `/api/half-light`             |      | Read / set half-light mode                    |
+| `GET` `PUT` | `/api/solid-color`            |      | Read / set the fixed work-light layer         |
+| `GET` `PUT` | `/api/debug`                  |  🔒  | Read / set the debug output overrides         |
+| `POST`      | `/api/audio`                  |      | Feed one analysis frame to Audio layers       |
+| `POST`      | `/api/video`                  |      | Feed one sampled strip to Video layers        |
+| `GET`       | `/api/ndi`                    |      | State of the server's NDI receiver            |
+| `GET`       | `/api/ndi/sources`            |      | NDI senders visible on the network            |
+| `PUT`       | `/api/ndi`                    |      | Open/close an NDI source and aim the sampling |
+| `GET`       | `/api/ndi/preview`            |      | Binary preview of the received NDI frame      |
+| `GET`       | `/api/stream`                 |      | Server-Sent Events stream of blended frames   |
+| `GET` `PUT` | `/api/config`                 |  🔒  | Read / write `config.json`                    |
+
+## Patterns
+
+A **pattern** is one animated layer. The server holds an ordered list of them — index 0 at the bottom of the blend, the last on top — and on every tick paints each one, composites the stack with source-over alpha, and sends the result out. The list is transient: it is lost on restart unless saved as a scene.
+
+### The pattern object
+
+`GET /api/patterns` returns a JSON array, one object per layer, bottom layer first:
+
+```json
+[
+  {
+    "name": "base wash",
+    "type": "Gradient",
+    "color": { "r": 77, "g": 171, "b": 247 },
+    "color2": { "r": 247, "g": 77, "b": 77 },
+    "speed": 0.1,
+    "enabled": true,
+    "opacity": 1
+  },
+  {
+    "name": "drift",
+    "type": "MovingGaussian",
+    "color": { "r": 255, "g": 255, "b": 255 },
+    "sigma": 0.04,
+    "speed": 0.07,
+    "origin": 0,
+    "enabled": true,
+    "opacity": 0.6
+  }
+]
+```
+
+Every object carries:
+
+| Field     | Type       | Meaning                                                                               |
+| --------- | ---------- | ------------------------------------------------------------------------------------- |
+| `name`    | string     | Unique within the list; the key for `PATCH` / `DELETE` / reorder / enabled            |
+| `type`    | string     | The pattern type tag — one of the values in [Pattern parameters](#pattern-parameters) |
+| `enabled` | bool       | A disabled layer keeps its slot but is skipped while ticking and blending             |
+| `opacity` | number 0–1 | Scales the whole layer's alpha as it is composited over the layers below              |
+
+plus one field per configurable parameter of that `type`. In a **response**, every color is a nested `{ "r", "g", "b" }` object (channels are integers 0–255).
+
+### Adding a pattern
+
+```
+POST /api/patterns    🔒
+```
+
+```json
+{
+  "type": "Gradient",
+  "props": {
+    "name": "base wash",
+    "r": 77,
+    "g": 171,
+    "b": 247,
+    "color2": { "r": 247, "g": 77, "b": 77 },
+    "speed": 0.1,
+    "opacity": 1
+  }
+}
+```
+
+Response: `201 { "name": "base wash" }`.
+
+Note the asymmetry between the response object and the `props` you send:
+
+- The **primary color** — the field named `color` in the parameter tables — is sent **flattened** as top-level `r`, `g`, `b` in `props`, not as a nested object.
+- Any **secondary color** (`color2`) and any **color list** (`colors`, used by Meteors) stay **nested** `{ "r", "g", "b" }` objects.
+- `props` must include `name` and **every** parameter listed for the type (there are no server-side defaults on creation). `opacity` is optional and defaults to `1`.
+- `enabled` is **not** accepted here; a new layer is always enabled. Mute it afterwards with the enabled endpoint.
+- **Select** parameters (`direction`, `mode`, `fit`, …) take the numeric `value`, never the label string.
+- Extra keys in `props` are ignored if their value is a number and rejected with `400` otherwise.
+
+Errors: `400` for a missing/duplicate/invalid `name`, an unknown `type`, a missing or out-of-range parameter, or a malformed color.
+
+### Changing a pattern
+
+```
+PATCH /api/patterns/:name    🔒
+```
+
+```json
+{ "props": { "speed": 0.25, "r": 200, "opacity": 0.8 } }
+```
+
+A partial update: send only the fields that change, using the same flattening rules as on creation (primary color as `r`/`g`/`b`, `color2` nested). Every field is validated against the same range as on creation. The response is the full updated pattern object. `404` if no layer has that name.
+
+### Muting, removing, reordering, clearing
+
+| Call                                 | Body                    | Response                                  |
+| ------------------------------------ | ----------------------- | ----------------------------------------- |
+| `PUT /api/patterns/:name/enabled` 🔒 | `{ "enabled": bool }`   | the full pattern object                   |
+| `DELETE /api/patterns/:name` 🔒      | —                       | `{ "name": string }`                      |
+| `POST /api/patterns/reorder` 🔒      | `{ "order": string[] }` | `string[]` — the names in their new order |
+| `POST /api/patterns/clear`           | —                       | `[]` — the now-empty list                 |
+
+`order` must list every current pattern name exactly once, or the call is `400` and nothing moves. `reorder` changes the blend order (first name = bottom layer). `clear` is deliberately **not** behind the password, so an operator can drop back to a bare stage; it leaves only the solid color layer (if enabled) running.
+
+## Scenes
+
+A **scene** is a named, saved snapshot of a pattern stack: `{ "name": string, "patterns": [ …pattern objects… ] }`, where each entry has exactly the shape `GET /api/patterns` returns (nested colors, `enabled`, `opacity`). Scenes are persisted to `scenes.json` and are the only pattern state that outlives a restart.
+
+Scenes are **additive** by default. The server tracks which scenes are "applied" (switched on) as a set of names; applying a scene merges its layers into the active list (a layer whose name is already present is left as it is), and unapplying removes the layers it owns unless another still-applied scene also holds them. Two scenes that share a layer therefore do not fight over it.
+
+| Call                             | Body                    | Response             | Notes                                                                                                                                                 |
+| -------------------------------- | ----------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/scenes`                | —                       | `Scene[]`            | in scene-list order                                                                                                                                   |
+| `GET /api/scenes/applied`        | —                       | `string[]`           | names of the switched-on scenes, in scene-list order                                                                                                  |
+| `POST /api/scenes` 🔒            | `{ "name": string }`    | `Scene[]`            | saves the current active layers under `name`, overwriting an existing scene of that name, and marks it applied                                        |
+| `POST /api/scenes/import` 🔒     | a scene object          | `201 Scene[]`        | the **whole body** is the scene; every layer is re-validated and rebuilt; a name clash is resolved by appending ` 2`, ` 3`, … rather than overwriting |
+| `POST /api/scenes/reorder` 🔒    | `{ "order": string[] }` | `Scene[]`            | `order` must list every scene name once                                                                                                               |
+| `PATCH /api/scenes/:name` 🔒     | `{ "newName": string }` | `Scene[]`            |                                                                                                                                                       |
+| `DELETE /api/scenes/:name` 🔒    | —                       | `{ "name": string }` |                                                                                                                                                       |
+| `POST /api/scenes/:name/apply`   | —                       | `string[]`           | applied scene names after the change                                                                                                                  |
+| `POST /api/scenes/:name/unapply` | —                       | `string[]`           |                                                                                                                                                       |
+| `POST /api/scenes/:name/replace` | —                       | `string[]`           | discards the active list and rebuilds it from this scene alone; all-or-nothing, so an unusable scene leaves the current list untouched                |
+
+The apply / unapply / replace endpoints are open (no password), so a cue system can switch looks. They answer `404` for an unknown scene name. A scene is dropped from the applied set automatically if one of its layers is later removed or edited away.
+
+Scene changes cross-fade rather than cut, over `server.sceneTransition` seconds (see [Configuration](#configuration)).
+
+## House controls
+
+These drive the operator-facing controls and are all open (no password). Each `GET` returns the current state; each `PUT` sets it and returns the new state.
+
+### Blackout
+
+```
+GET /api/blackout          →  { "blackout": false }
+PUT /api/blackout   { "blackout": true }   →   { "blackout": true }
+```
+
+A master switch that eases the whole output to black over `server.blackoutTransition` seconds and back, without stopping the animations underneath.
+
+### Half-light
+
+```
+GET /api/half-light        →  { "halfLight": false }
+PUT /api/half-light   { "halfLight": true }   →   { "halfLight": true }
+```
+
+Darkens the top of the ring — the projector side of a dome — feathered into the lit part. How much of the ring goes dark and how soft the edge is are set by `server.halfLightCoverage` and `server.halfLightFeather`; the fade takes `server.halfLightTransition` seconds.
+
+### The solid color layer
+
+```
+GET /api/solid-color   →   { "enabled": false, "target": { "r": 77, "g": 171, "b": 247 } }
+PUT /api/solid-color   { "color": { "r": 255, "g": 180, "b": 120 }, "enabled": true }
+```
+
+A single hard-coded layer beneath the whole pattern stack, driven only through this endpoint — it never appears in `GET /api/patterns` or in a saved scene, and its name `solid-color` is reserved. It is the operator's work light.
+
+The `PUT` body has two optional fields: `color` (channels 0–255) fades the layer from whatever is currently lit to the new color over `server.solidColorTransition` seconds; `enabled` switches the layer on or off, cross-fading like a scene change. The response and `GET` report `enabled` and `target` — `target` is the color it is heading for, which during a fade is not yet what is lit.
+
+## Debug overrides
+
+```
+GET /api/debug     🔒     →   { "suspended": false, "light": null, "color": { "r": 255, "g": 255, "b": 255 } }
+PUT /api/debug     🔒
+```
+
+Temporary overrides for checking the physical wiring, behind the password because they replace what the lights show. All three `PUT` fields are optional:
+
+| Field       | Type                             | Effect                                                                                            |
+| ----------- | -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `suspended` | bool                             | Blanks the output while leaving the animations running, so the show resumes in place when cleared |
+| `light`     | integer 0…`nLights`−1, or `null` | Drives a single light directly and blacks out every other; `null` returns to the normal show      |
+| `color`     | `{ "r", "g", "b" }` 0–255        | The color the selected light is driven with                                                       |
+
+These overrides bypass the blackout and half-light masks and affect both the live preview and the Art-Net output. Nothing here is persisted.
+
+## Capture ingest
+
+The server has no sound card and no video decoder. A browser (or any client) does that work and streams the result to these endpoints, which feed the Audio and Video patterns. Both are open, post-rate is expected to be around the tick rate (~30 Hz), and both answer `204` with no body. If no frame arrives for a short while — 750 ms for audio, 500 ms for video — the corresponding pattern treats the feed as gone and fades out.
+
+### Audio — `POST /api/audio`
+
+JSON body:
+
+```json
+{ "bands": [0.0, 0.12, 0.34, "… 32 values total …"], "level": 0.4 }
+```
+
+| Field   | Type       | Meaning                                                                                                                                                       |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bands` | number[32] | Per-band magnitude, **exactly 32 values**, lowest frequency first. The bands are spaced logarithmically from 30 Hz to 16000 Hz. Each value is clamped to 0–1. |
+| `level` | number     | Overall loudness, clamped to 0–1                                                                                                                              |
+
+A body whose `bands` array is not length 32, or that contains a non-finite number, is `400`.
+
+### Video — `POST /api/video`
+
+Binary body, `Content-Type: application/octet-stream`, little-endian:
+
+```
+byte 0..1   uint16   width  (number of colors in the strip, 1..1024)
+byte 2..    uint8    r, g, b for each of `width` colors
+```
+
+The total body length must be exactly `2 + width * 3` bytes and at most 8 KB, or the call is `400`. A "strip" is just a row of colors; the client decides what it represents (the pixel columns of a wide frame, or the rim of a fisheye image) and the Video pattern maps it onto the ring. Carrying the width means the client never needs to know `nLights`.
+
+## NDI
+
+NDI is a LAN video protocol a browser cannot join, so the server runs the receiver itself; a client only picks a source and aims the sampling. These endpoints need the optional `grandi` dependency and the NDI runtime on the server — without them the endpoints still answer, reporting why in `supported` / `reason`, and calls that need the runtime return `503`.
+
+### `GET /api/ndi` — receiver state
+
+```json
+{
+  "supported": true,
+  "reason": null,
+  "running": true,
+  "source": "STUDIO (OBS)",
+  "mode": "fisheye",
+  "geometry": {
+    "centerX": 0.5,
+    "centerY": 0.5,
+    "radius": 1,
+    "ringWidth": 0,
+    "rotation": 0,
+    "stripY": 0.5,
+    "stripHeight": 0.025
+  },
+  "connections": 1,
+  "error": null
+}
+```
+
+`connections` is how many senders are currently feeding the receiver (`0` means the source went away); `error` is the last receive failure, cleared when a new source is opened.
+
+### `GET /api/ndi/sources` — discovered senders
+
+```json
+[{ "name": "STUDIO (OBS)", "urlAddress": "192.168.1.20:5961" }]
+```
+
+`name` is what you pass back to open a source. `urlAddress` may be absent. Returns `503` if the NDI runtime is unavailable.
+
+### `PUT /api/ndi` — open/close and aim
+
+All fields optional; the response is the same shape as `GET /api/ndi`.
+
+| Field      | Type                     | Effect                                                                                                                                                                                                                                             |
+| ---------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`   | string / `null`          | The `name` of a discovered sender to open, or `null` to stop. Omit to leave the current source running. Only a source discovery has actually seen can be opened, so this cannot point the receiver at an arbitrary host; an unknown name is `404`. |
+| `mode`     | `"strip"` or `"fisheye"` | How the frame is reduced to a strip                                                                                                                                                                                                                |
+| `geometry` | object                   | Which pixels are sampled. **If present, all seven keys are required.** `centerX`, `centerY`, `ringWidth`, `rotation`, `stripY`, `stripHeight` are fractions 0–1; `radius` is 0–2.                                                                  |
+
+The mode and geometry are remembered whether or not a source is running, and seed the next one opened.
+
+### `GET /api/ndi/preview` — what the receiver sees
+
+A binary snapshot for aiming the geometry by eye, or `204` until one has been rendered. Little-endian:
+
+```
+byte 0..1   uint16   preview width   (w)
+byte 2..3   uint16   preview height  (h)
+byte 4..5   uint16   strip width     (s)
+byte 6..                r, g, b per pixel, w*h pixels  (the downscaled frame)
+then                    r, g, b per color, s colors   (the strip sampled from it)
+```
+
+Merely requesting this is what makes the receiver spend effort rendering previews; it stops again a couple of seconds after the last request.
+
+## The frame stream
+
+```
+GET /api/stream
+```
+
+A [Server-Sent Events](https://developer.mozilla.org/docs/Web/API/Server-sent_events) stream (`Content-Type: text/event-stream`). One `message` event per server tick (~30 Hz, `server.tickRate`), plus the current frame immediately on connect and a `:heartbeat` comment every 15 seconds to keep proxies from closing an idle connection.
+
+Each event's `data` is a JSON array of `nLights * 3` integers, 0–255, light-major: `[r0, g0, b0, r1, g1, b1, …]`. Light 0 is the top of the ring, matching the on-screen visualizer.
+
+This is the blend **before** the output stage: it includes the blackout fade, the half-light mask and any debug override, but **not** the per-light `server.remap` or the `output.rotation` that are applied on the way to Art-Net. A minimal browser client:
+
+```js
+const es = new EventSource('/api/stream');
+es.onmessage = (e) => {
+  const rgb = JSON.parse(e.data); // length nLights * 3
+  // rgb[i*3 + 0..2] is light i
+};
+```
+
+Any SSE-capable HTTP client works; there is no authentication on this endpoint.
+
+## Configuration
+
+```
+GET /api/config    🔒
+```
+
+```json
+{
+  "settings": {
+    "nLights": 142,
+    "server": {
+      "tickRate": 30,
+      "port": 8787,
+      "remap": {},
+      "blackoutTransition": 1,
+      "halfLightTransition": 1,
+      "halfLightCoverage": 0.5,
+      "halfLightFeather": 0.5,
+      "solidColorTransition": 1,
+      "sceneTransition": 1
+    },
+    "output": {
+      "rotation": 180,
+      "artnet": {
+        "enabled": false,
+        "host": "0.0.0.0",
+        "port": 6454,
+        "net": 0,
+        "subnet": 0,
+        "universe": 0,
+        "startChannel": 1,
+        "endChannel": 0,
+        "universeSize": 512,
+        "refreshRate": 40
+      }
+    }
+  },
+  "editPasswordSet": false
+}
+```
+
+The edit password is never sent — only the boolean `editPasswordSet`.
+
+```
+PUT /api/config    🔒
+```
+
+Body: `{ "settings": { …the whole settings object… }, "editPassword": "optional" }`. The full `settings` object is required and validated as a unit. `editPassword` is optional: omit it to keep the current password, send an empty string to clear it (which opens the editor to everyone), send a new string to change it (which invalidates every existing token, the caller's included).
+
+Response: `{ "settings", "editPasswordSet", "restartRequired": string[] }`. Some settings are read only at startup; changing them is written to disk but does not affect the running process, and their dotted paths are listed in `restartRequired`. Those settings are `nLights`, `server.tickRate`, `server.port`, `server.remap`, `output.rotation` and `output.artnet`. Changing `nLights` also needs the browser bundle rebuilt.
+
+`server.remap` is an object mapping a light index (as a string key) to the index that should show its color — `{ "5": 3 }` sends light 5's color to light 3, `{ "5": -1 }` discards it. No two entries may target the same light.
+
+## Worked example: build a look from nothing
+
+```jsonc
+// 1. unlock (only if a password is configured)
+POST /api/auth/login          { "password": "hunter2" }
+// → { "token": "P4x…" }        — send as `Authorization: Bearer P4x…` below
+
+// 2. clear whatever is running
+POST /api/patterns/clear
+// → []
+
+// 3. a gradient wash on the bottom
+POST /api/patterns
+{ "type": "Gradient",
+  "props": { "name": "wash", "r": 20, "g": 30, "b": 80,
+             "color2": { "r": 80, "g": 20, "b": 60 }, "speed": 0.05 } }
+// → 201 { "name": "wash" }
+
+// 4. a white comet on top, at half opacity
+POST /api/patterns
+{ "type": "Comet",
+  "props": { "name": "sweep", "r": 255, "g": 255, "b": 255,
+             "speed": 0.12, "tail": 0.08, "direction": 1,
+             "start": 0, "end": 0, "opacity": 0.5 } }
+// → 201 { "name": "sweep" }
+
+// 5. nudge the comet faster
+PATCH /api/patterns/sweep     { "props": { "speed": 0.2 } }
+
+// 6. keep the look
+POST /api/scenes              { "name": "Opening" }
+
+// 7. later, from a cue: bring it back and fade the room down
+POST /api/scenes/Opening/replace
+PUT  /api/blackout            { "blackout": true }
+```
+
+# Pattern parameters
+
+Every pattern type and its parameters, for building `POST /api/patterns` and `PATCH /api/patterns/:name` bodies. Each parameter name is the JSON key. Ranges: **0–1**, **≥0** (non-negative), **>0** (positive), **>0…1** (positive, at most 1), **any** (any finite number, negatives allowed). A parameter with range **any** is typically a speed, where a negative value reverses direction.
+
+Reminder: in a `props` body the field named `color` below is sent flattened as `r`, `g`, `b`; `color2` and `colors` are sent as nested `{ "r", "g", "b" }` objects; select parameters take the numeric value. All patterns also accept `opacity` (0–1, default `1`); `enabled` (default `true`) is set only via `PUT /api/patterns/:name/enabled` or carried in an imported scene. The prose descriptions of what each parameter does are in the [Patterns](#patterns) section at the top of this page.
+
+### Static — `type: "StaticPattern"`
+
+| Parameter | Range             | Default        |
+| --------- | ----------------- | -------------- |
+| `color`   | 0–255 per channel | `77, 171, 247` |
+| `start`   | 0–1               | `0`            |
+| `end`     | 0–1               | `1`            |
+
+### Moving Gaussian — `type: "MovingGaussian"`
+
+| Parameter | Range             | Default        |
+| --------- | ----------------- | -------------- |
+| `color`   | 0–255 per channel | `77, 171, 247` |
+| `sigma`   | 0–1               | `0.04`         |
+| `speed`   | any               | `0.07`         |
+| `origin`  | 0–1               | `0`            |
+
+### Sparkle — `type: "Sparkle"`
+
+| Parameter    | Range | Default |
+| ------------ | ----- | ------- |
+| `density`    | ≥0    | `0.14`  |
+| `decay`      | ≥0    | `3`     |
+| `hue`        | 0–360 | `0`     |
+| `hueRange`   | 0–360 | `0`     |
+| `saturation` | 0–1   | `0`     |
+
+### Rainbow — `type: "Rainbow"`
+
+| Parameter    | Range | Default |
+| ------------ | ----- | ------- |
+| `speed`      | any   | `60`    |
+| `cycles`     | ≥0    | `1`     |
+| `saturation` | 0–1   | `1`     |
+| `value`      | 0–1   | `1`     |
+
+### Sine Wave — `type: "SineWave"`
+
+| Parameter    | Range             | Default        |
+| ------------ | ----------------- | -------------- |
+| `color`      | 0–255 per channel | `77, 171, 247` |
+| `wavelength` | >0…1              | `0.14`         |
+| `speed`      | any               | `0.07`         |
+| `min`        | 0–1               | `0`            |
+| `max`        | 0–1               | `1`            |
+
+### Comet — `type: "Comet"`
+
+| Parameter   | Range                              | Default         |
+| ----------- | ---------------------------------- | --------------- |
+| `color`     | 0–255 per channel                  | `255, 255, 255` |
+| `speed`     | any                                | `0.1`           |
+| `tail`      | 0–1                                | `0.06`          |
+| `direction` | select: `1` forward, `-1` backward | `1`             |
+| `start`     | 0–1                                | `0`             |
+| `end`       | 0–1                                | `0`             |
+
+### Bounce — `type: "Bounce"`
+
+| Parameter | Range             | Default        |
+| --------- | ----------------- | -------------- |
+| `color`   | 0–255 per channel | `77, 171, 247` |
+| `sigma`   | 0–1               | `0.04`         |
+| `speed`   | any               | `0.1`          |
+
+### Pulse — `type: "Pulse"`
+
+| Parameter | Range             | Default        |
+| --------- | ----------------- | -------------- |
+| `color`   | 0–255 per channel | `77, 171, 247` |
+| `period`  | >0                | `3`            |
+| `min`     | 0–1               | `0`            |
+| `max`     | 0–1               | `1`            |
+
+### Gradient — `type: "Gradient"`
+
+| Parameter    | Range             | Default        |
+| ------------ | ----------------- | -------------- |
+| `color` (A)  | 0–255 per channel | `77, 171, 247` |
+| `color2` (B) | 0–255 per channel | `247, 77, 77`  |
+| `speed`      | any               | `0.1`          |
+
+### Color Cycle — `type: "ColorCycle"`
+
+| Parameter    | Range | Default |
+| ------------ | ----- | ------- |
+| `speed`      | any   | `30`    |
+| `saturation` | 0–1   | `1`     |
+| `value`      | 0–1   | `1`     |
+
+### Fire — `type: "Fire"`
+
+| Parameter  | Range | Default |
+| ---------- | ----- | ------- |
+| `cooling`  | ≥0    | `55`    |
+| `sparking` | 0–1   | `0.6`   |
+
+### Theater Chase — `type: "TheaterChase"`
+
+| Parameter | Range             | Default         |
+| --------- | ----------------- | --------------- |
+| `color`   | 0–255 per channel | `255, 255, 255` |
+| `spacing` | >0…1              | `0.02`          |
+| `speed`   | any               | `0.05`          |
+
+### Aurora — `type: "Aurora"`
+
+| Parameter          | Range             | Default        |
+| ------------------ | ----------------- | -------------- |
+| `color` (A)        | 0–255 per channel | `43, 212, 125` |
+| `color2` (B)       | 0–255 per channel | `112, 72, 232` |
+| `speed`            | any               | `0.05`         |
+| `scale` (curtains) | >0                | `2`            |
+| `intensity`        | 0–1               | `1`            |
+
+### Ripple — `type: "Ripple"`
+
+| Parameter  | Range             | Default        |
+| ---------- | ----------------- | -------------- |
+| `color`    | 0–255 per channel | `77, 171, 247` |
+| `speed`    | >0                | `0.25`         |
+| `width`    | >0…1              | `0.04`         |
+| `decay`    | ≥0                | `0.5`          |
+| `interval` | >0                | `2`            |
+| `origin`   | 0–1               | `0`            |
+
+### Plasma — `type: "Plasma"`
+
+| Parameter    | Range | Default |
+| ------------ | ----- | ------- |
+| `hue`        | 0–360 | `200`   |
+| `hueRange`   | 0–360 | `140`   |
+| `scale`      | >0    | `2`     |
+| `speed`      | any   | `0.06`  |
+| `saturation` | 0–1   | `0.9`   |
+
+### Interference — `type: "Interference"`
+
+| Parameter    | Range             | Default        |
+| ------------ | ----------------- | -------------- |
+| `color` (A)  | 0–255 per channel | `34, 139, 230` |
+| `color2` (B) | 0–255 per channel | `250, 82, 82`  |
+| `waves`      | >0                | `3`            |
+| `waves2`     | >0                | `4`            |
+| `speed`      | any               | `0.08`         |
+| `speed2`     | any               | `-0.05`        |
+
+### Candle — `type: "Candle"`
+
+| Parameter    | Range             | Default        |
+| ------------ | ----------------- | -------------- |
+| `color`      | 0–255 per channel | `255, 147, 41` |
+| `brightness` | 0–1               | `1`            |
+| `depth`      | 0–1               | `0.45`         |
+| `speed`      | >0                | `6`            |
+
+### Color Temperature — `type: "ColorTemperature"`
+
+| Parameter    | Range      | Default |
+| ------------ | ---------- | ------- |
+| `kelvin`     | 1000–12000 | `2700`  |
+| `brightness` | 0–1        | `1`     |
+
+### Wipe — `type: "Wipe"`
+
+| Parameter    | Range                              | Default         |
+| ------------ | ---------------------------------- | --------------- |
+| `color` (A)  | 0–255 per channel                  | `255, 255, 255` |
+| `color2` (B) | 0–255 per channel                  | `34, 139, 230`  |
+| `speed`      | >0                                 | `0.3`           |
+| `hold`       | ≥0                                 | `0`             |
+| `direction`  | select: `1` forward, `-1` backward | `1`             |
+| `blur`       | 0–1                                | `0.05`          |
+| `origin`     | 0–1                                | `0`             |
+
+### Meteors — `type: "Meteors"`
+
+| Parameter   | Range                                        | Default                                |
+| ----------- | -------------------------------------------- | -------------------------------------- |
+| `colors`    | array of 1–16 colors                         | `[ { "r": 255, "g": 255, "b": 255 } ]` |
+| `rate`      | ≥0                                           | `1`                                    |
+| `speed`     | >0                                           | `0.4`                                  |
+| `maxSpeed`  | >0                                           | `1`                                    |
+| `tail`      | >0…1                                         | `0.08`                                 |
+| `variation` | 0–1                                          | `0.4`                                  |
+| `direction` | select: `1` forward, `-1` backward, `0` both | `1`                                    |
+
+### Fireworks — `type: "Fireworks"`
+
+| Parameter               | Range | Default |
+| ----------------------- | ----- | ------- |
+| `rate`                  | ≥0    | `0.6`   |
+| `speed`                 | >0    | `0.6`   |
+| `spread` (burst size)   | >0…1  | `0.15`  |
+| `decay`                 | ≥0    | `1.5`   |
+| `origin` (launch point) | 0–1   | `0.5`   |
+| `saturation`            | 0–1   | `1`     |
+
+### Rain — `type: "Rain"`
+
+| Parameter        | Range             | Default        |
+| ---------------- | ----------------- | -------------- |
+| `color`          | 0–255 per channel | `77, 171, 247` |
+| `rate`           | ≥0                | `4`            |
+| `speed`          | >0                | `0.5`          |
+| `length` (trail) | >0…1              | `0.05`         |
+| `splash`         | 0–1               | `0.8`          |
+
+### Lightning — `type: "Lightning"`
+
+| Parameter  | Range             | Default         |
+| ---------- | ----------------- | --------------- |
+| `color`    | 0–255 per channel | `200, 220, 255` |
+| `rate`     | >0                | `0.4`           |
+| `flashes`  | 1–10              | `3`             |
+| `coverage` | >0…1              | `0.4`           |
+| `decay`    | >0                | `8`             |
+| `softness` | 0–1               | `0.35`          |
+
+### Audio — `type: "Audio"`
+
+Needs a client streaming to `POST /api/audio` (see [Capture ingest](#capture-ingest)).
+
+| Parameter            | Range                              | Default |
+| -------------------- | ---------------------------------- | ------- |
+| `mode`               | select: `0` spectrum, `1` VU meter | `0`     |
+| `gain`               | ≥0                                 | `1`     |
+| `floor` (noise gate) | 0–1                                | `0.05`  |
+| `decay`              | ≥0                                 | `6`     |
+| `hue`                | 0–360                              | `0`     |
+| `hueSpan`            | −360–360                           | `300`   |
+| `frontHz`            | 30–16000                           | `30`    |
+| `backHz`             | 30–16000                           | `16000` |
+
+### Video — `type: "Video"`
+
+Needs a client streaming to `POST /api/video`, or the server's NDI receiver (see [Capture ingest](#capture-ingest) and [NDI](#ndi)).
+
+| Parameter           | Range                                         | Default |
+| ------------------- | --------------------------------------------- | ------- |
+| `offset` (rotation) | 0–1                                           | `0`     |
+| `direction`         | select: `1` clockwise, `-1` counter-clockwise | `1`     |
+| `fit`               | select: `0` smooth, `1` sharp                 | `0`     |
+| `smoothing`         | 0–1                                           | `0.2`   |
+| `saturation`        | ≥0                                            | `1.2`   |
+| `gamma`             | >0                                            | `1`     |
