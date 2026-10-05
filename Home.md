@@ -501,7 +501,7 @@ Strikes per second is the average rate, and flashes is the upper bound on the st
 
 ## Audio
 
-Audio visualises the sound a capture client streams to `POST /api/audio`. The browser does the analysis and posts frames containing 32 band magnitudes plus an overall level; the pattern keeps a peak-following value per band that jumps straight to a new peak and then falls off, so the lights track transients crisply instead of flickering at the frame rate. Because the analysis happens in the browser, any machine on the dome network with a microphone or a loopback device can become the audio source — both the landing page and the editor grow a capture panel whenever an Audio layer is enabled. The pattern stores what to record: **System audio** asks the browser to share a screen or tab with its sound, **Input device** records a line-in, microphone or loopback device. Only the first enabled Audio layer is captured; any further one shows the same feed.
+Audio visualises the sound a capture client streams to `POST /api/patterns/:name/audio`. The browser does the analysis and posts frames containing 32 band magnitudes plus an overall level; the pattern keeps a peak-following value per band that jumps straight to a new peak and then falls off, so the lights track transients crisply instead of flickering at the frame rate. Because the analysis happens in the browser, any machine on the dome network with a microphone or a loopback device can become the audio source — both the landing page and the editor grow a capture panel for every enabled Audio layer, inside the layer's own row in the editor. The pattern stores what to record: **System audio** asks the browser to share a screen or tab with its sound, **Input device** records a line-in, microphone or loopback device. Every Audio layer has a feed of its own, so several can follow different sources at once.
 
 Both modes are drawn outward from the top of the ring and mirrored down both sides. In **Spectrum** mode bass sits at the top and treble at the bottom, with the 32 bands interpolated across the lights so the ring shows a smooth curve rather than hard steps. In **VU meter** mode the ring fills down from the top in proportion to overall loudness, with the light at the tip dimmed to feather the end of the meter. Gain scales the incoming signal, the noise gate rescales everything below it to silence so a quiet room stays dark, and decay controls how quickly peaks fall back — set it to zero to hold peaks indefinitely. Base hue and hue span color the display by position, so a span of 300° runs the ring through most of the spectrum and a negative span runs it backwards. The front and back frequencies narrow what the ring covers: pulling them in around the range that actually carries the music spends every light on it instead of on empty sub-bass and air.
 
@@ -525,7 +525,7 @@ Both modes are drawn outward from the top of the ring and mirrored down both sid
 
 ## Video
 
-Video paints the ring with a live picture that a capture client streams to `POST /api/video`. The browser does all the reduction and posts a _strip_ — a single row of colors together with its width — so the capture side never needs to know how many lights the installation has, and any machine on the dome network can be the source. Both the landing page and the editor grow a capture panel whenever a Video layer is enabled. The pattern stores where its picture comes from: a shared screen, window or tab, which is how a player or a VJ tool gets its output in here without a native integration; a camera; or an **NDI stream**, which the server receives itself as soon as the layer is enabled, from the sender named in the pattern, and retries every few seconds while that sender cannot be found. Only the first enabled Video layer is captured; any further one shows the same feed.
+Video paints the ring with a live picture that a capture client streams to `POST /api/patterns/:name/video`. The browser does all the reduction and posts a _strip_ — a single row of colors together with its width — so the capture side never needs to know how many lights the installation has, and any machine on the dome network can be the source. Both the landing page and the editor grow a capture panel for every enabled Video layer, inside the layer's own row in the editor. The pattern stores where its picture comes from: a shared screen, window or tab, which is how a player or a VJ tool gets its output in here without a native integration; a camera; or an **NDI stream**, which the server receives itself as soon as the layer is enabled, from the sender named in the pattern, and retries every few seconds while that sender cannot be found. Every Video layer has a feed of its own, so several can show different sources at once.
 
 The pattern also stores how the frame is sampled, in one of two modes, and the panel shows a preview that draws what is being read on top of the feed. In the editor the panel's sliders save straight to the pattern, so the sampling can be aimed by eye; on the landing page they are hidden and the panel only starts and stops a browser capture. In **Strip** mode the frame collapses to its own pixel columns, so a wide, short video maps straight onto the circumference; the strip position and height pick the band of the frame that gets flattened. In **Fisheye rim** mode the sampler reads a ring just inside a circular image and throws those colors outwards, the way an ambient backlight follows the edges of a screen: center X and Y place the circle, radius sizes it, ring width thickens it from a single circle of pixels into a band that is averaged across, and rim rotation drags the feed's "up" onto the top of the light ring. The radius is measured against the shorter side of the frame, so the sampled ring stays a circle on a 16:9 feed instead of stretching into an ellipse. Sampling is averaged in linear light, so a rim that mixes bright and dark patches stays lively instead of going muddy.
 
@@ -568,8 +568,8 @@ This section documents every endpoint in enough detail to write a client from sc
 Every endpoint lives under the `/api` prefix on the server's HTTP port (`server.port` in `config.json`, `8787` by default). In a development run the Vite dev server on port `5173` proxies `/api` through to it; in a production run the same process serves both the API and the built UI, so there is a single origin.
 
 - **CORS** is open (`Access-Control-Allow-Origin: *`), so a browser client hosted elsewhere can call the API directly.
-- **Request bodies** are JSON (`Content-Type: application/json`) unless noted otherwise. `POST /api/video` takes a binary body; a missing or empty body is treated as `{}`.
-- **Response bodies** are JSON, except the two binary endpoints (`GET /api/ndi/preview`, and the `text/event-stream` of `GET /api/stream`). Successful calls that have nothing to return answer `204 No Content`.
+- **Request bodies** are JSON (`Content-Type: application/json`) unless noted otherwise. `POST /api/patterns/:name/video` takes a binary body; a missing or empty body is treated as `{}`.
+- **Response bodies** are JSON, except the two binary endpoints (`GET /api/patterns/:name/ndi/preview`, and the `text/event-stream` of `GET /api/stream`). Successful calls that have nothing to return answer `204 No Content`.
 - **Errors** always have the shape `{ "error": "<message>" }` with an appropriate status code. A malformed body is `400`, a missing editor token is `401`, a missing pattern or scene is `404`, an unknown path under `/api` is `404` (`{ "error": "Not found" }`), and an unexpected server fault is `500`. The message is meant to be shown to a person; do not switch on its text.
 - **Names** (pattern names, scene names) are used both as map keys and as URL path segments, so URL-encode them in a path (`/api/scenes/My%20Look`). A name is trimmed of surrounding whitespace, must be 1–60 characters, and may contain only letters, numbers, spaces and the characters `-` `_` `.` `'`. The name `solid-color` is reserved (see [The solid color layer](#the-solid-color-layer)).
 - **Numbers** in any request must be finite. `null`, `NaN`, `Infinity` and numeric strings are all rejected with `400`. The only strings a pattern accepts are its text parameters (such as a Video layer's `ndiSource`).
@@ -595,36 +595,36 @@ Endpoints **not** marked 🔒 never require a token — this includes the whole 
 
 ## Endpoint summary
 
-| Method      | Path                          | Auth | Purpose                                      |
-| ----------- | ----------------------------- | :--: | -------------------------------------------- |
-| `GET`       | `/api/patterns`               |      | List the active pattern layers               |
-| `POST`      | `/api/patterns`               |  🔒  | Add a pattern layer                          |
-| `PATCH`     | `/api/patterns/:name`         |  🔒  | Change a pattern's parameters                |
-| `PUT`       | `/api/patterns/:name/enabled` |  🔒  | Mute or unmute a layer                       |
-| `DELETE`    | `/api/patterns/:name`         |  🔒  | Remove a layer                               |
-| `POST`      | `/api/patterns/reorder`       |  🔒  | Reorder the layers (blend order)             |
-| `POST`      | `/api/patterns/clear`         |      | Remove every layer                           |
-| `GET`       | `/api/scenes`                 |      | List saved scenes                            |
-| `GET`       | `/api/scenes/applied`         |      | Names of the scenes currently switched on    |
-| `POST`      | `/api/scenes`                 |  🔒  | Save the active layers as a scene            |
-| `POST`      | `/api/scenes/import`          |  🔒  | Add a scene from an exported object          |
-| `POST`      | `/api/scenes/reorder`         |  🔒  | Reorder the scene list                       |
-| `PATCH`     | `/api/scenes/:name`           |  🔒  | Rename a scene                               |
-| `DELETE`    | `/api/scenes/:name`           |  🔒  | Delete a scene                               |
-| `POST`      | `/api/scenes/:name/apply`     |      | Add a scene's layers to the active list      |
-| `POST`      | `/api/scenes/:name/unapply`   |      | Remove a scene's layers from the active list |
-| `POST`      | `/api/scenes/:name/replace`   |      | Replace the active list with a scene         |
-| `GET` `PUT` | `/api/blackout`               |      | Read / set the master blackout               |
-| `GET` `PUT` | `/api/half-light`             |      | Read / set half-light mode                   |
-| `GET` `PUT` | `/api/solid-color`            |      | Read / set the fixed work-light layer        |
-| `GET` `PUT` | `/api/debug`                  |  🔒  | Read / set the debug output overrides        |
-| `POST`      | `/api/audio`                  |      | Feed one analysis frame to Audio layers      |
-| `POST`      | `/api/video`                  |      | Feed one sampled strip to Video layers       |
-| `GET`       | `/api/ndi`                    |      | State of the server's NDI receiver           |
-| `GET`       | `/api/ndi/sources`            |  🔒  | NDI senders visible on the network           |
-| `GET`       | `/api/ndi/preview`            |      | Binary preview of the received NDI frame     |
-| `GET`       | `/api/stream`                 |      | Server-Sent Events stream of blended frames  |
-| `GET` `PUT` | `/api/config`                 |  🔒  | Read / write `config.json`                   |
+| Method      | Path                              | Auth | Purpose                                      |
+| ----------- | --------------------------------- | :--: | -------------------------------------------- |
+| `GET`       | `/api/patterns`                   |      | List the active pattern layers               |
+| `POST`      | `/api/patterns`                   |  🔒  | Add a pattern layer                          |
+| `PATCH`     | `/api/patterns/:name`             |  🔒  | Change a pattern's parameters                |
+| `PUT`       | `/api/patterns/:name/enabled`     |  🔒  | Mute or unmute a layer                       |
+| `DELETE`    | `/api/patterns/:name`             |  🔒  | Remove a layer                               |
+| `POST`      | `/api/patterns/reorder`           |  🔒  | Reorder the layers (blend order)             |
+| `POST`      | `/api/patterns/clear`             |      | Remove every layer                           |
+| `GET`       | `/api/scenes`                     |      | List saved scenes                            |
+| `GET`       | `/api/scenes/applied`             |      | Names of the scenes currently switched on    |
+| `POST`      | `/api/scenes`                     |  🔒  | Save the active layers as a scene            |
+| `POST`      | `/api/scenes/import`              |  🔒  | Add a scene from an exported object          |
+| `POST`      | `/api/scenes/reorder`             |  🔒  | Reorder the scene list                       |
+| `PATCH`     | `/api/scenes/:name`               |  🔒  | Rename a scene                               |
+| `DELETE`    | `/api/scenes/:name`               |  🔒  | Delete a scene                               |
+| `POST`      | `/api/scenes/:name/apply`         |      | Add a scene's layers to the active list      |
+| `POST`      | `/api/scenes/:name/unapply`       |      | Remove a scene's layers from the active list |
+| `POST`      | `/api/scenes/:name/replace`       |      | Replace the active list with a scene         |
+| `GET` `PUT` | `/api/blackout`                   |      | Read / set the master blackout               |
+| `GET` `PUT` | `/api/half-light`                 |      | Read / set half-light mode                   |
+| `GET` `PUT` | `/api/solid-color`                |      | Read / set the fixed work-light layer        |
+| `GET` `PUT` | `/api/debug`                      |  🔒  | Read / set the debug output overrides        |
+| `POST`      | `/api/patterns/:name/audio`       |      | Feed one analysis frame to an Audio layer    |
+| `POST`      | `/api/patterns/:name/video`       |      | Feed one sampled strip to a Video layer      |
+| `GET`       | `/api/patterns/:name/ndi`         |      | State of a Video layer's NDI receiver        |
+| `GET`       | `/api/patterns/:name/ndi/preview` |      | Binary preview of the received NDI frame     |
+| `GET`       | `/api/ndi/sources`                |  🔒  | NDI senders visible on the network           |
+| `GET`       | `/api/stream`                     |      | Server-Sent Events stream of blended frames  |
+| `GET` `PUT` | `/api/config`                     |  🔒  | Read / write `config.json`                   |
 
 ## Patterns
 
@@ -802,9 +802,9 @@ These overrides bypass the blackout and half-light masks and affect both the liv
 
 ## Capture ingest
 
-The server has no sound card and no video decoder. A browser (or any client) does that work and streams the result to these endpoints, which feed the Audio and Video patterns. Both are open, post-rate is expected to be around the tick rate (~30 Hz), and both answer `204` with no body. If no frame arrives for a short while — 750 ms for audio, 500 ms for video — the corresponding pattern treats the feed as gone and fades out.
+The server has no sound card and no video decoder. A browser (or any client) does that work and streams the result to these endpoints, which feed the Audio and Video patterns. Every pattern has a feed of its own, addressed by the pattern's name; a name that is not a running pattern of the right type is `404`. Both are open, post-rate is expected to be around the tick rate (~30 Hz), and both answer `204` with no body. If no frame arrives for a short while — 750 ms for audio, 500 ms for video — the corresponding pattern treats the feed as gone and fades out.
 
-### Audio — `POST /api/audio`
+### Audio — `POST /api/patterns/:name/audio`
 
 JSON body:
 
@@ -819,7 +819,7 @@ JSON body:
 
 A body whose `bands` array is not length 32, or that contains a non-finite number, is `400`.
 
-### Video — `POST /api/video`
+### Video — `POST /api/patterns/:name/video`
 
 Binary body, `Content-Type: application/octet-stream`, little-endian:
 
@@ -832,9 +832,9 @@ The total body length must be exactly `2 + width * 3` bytes and at most 8 KB, or
 
 ## NDI
 
-NDI is a LAN video protocol a browser cannot join, so the server runs the receiver itself. It opens the sender named by the first enabled Video layer whose source is NDI, samples it with that layer's settings, and closes it again once no such layer is enabled; there is no endpoint to open a source directly. A source that cannot be opened is retried every 5 seconds. These endpoints need the optional `grandi` dependency and the NDI runtime on the server — without them the endpoints still answer, reporting why in `supported` / `reason`, and calls that need the runtime return `503`.
+NDI is a LAN video protocol a browser cannot join, so the server runs the receivers itself: one for every enabled Video layer whose source is NDI, opening the sender the layer names, sampling it with that layer's settings and feeding that layer only. A receiver closes again once its layer is disabled, removed or switched to another source; there is no endpoint to open a source directly. A source that cannot be opened is retried every 5 seconds. These endpoints need the optional `grandi` dependency and the NDI runtime on the server — without them the endpoints still answer, reporting why in `supported` / `reason`, and calls that need the runtime return `503`.
 
-### `GET /api/ndi` — receiver state
+### `GET /api/patterns/:name/ndi` — receiver state
 
 ```json
 {
@@ -847,7 +847,7 @@ NDI is a LAN video protocol a browser cannot join, so the server runs the receiv
 }
 ```
 
-`source` is the sender the Video layer asks for, whether or not it could be opened. `connections` is how many senders are currently feeding the receiver (`0` means the source went away); `error` says why the requested source is not running, or is the last receive failure.
+`source` is the sender the Video layer asks for, whether or not it could be opened; a layer that asks for no NDI stream reports `running: false` and `source: null`. `connections` is how many senders are currently feeding the receiver (`0` means the source went away); `error` says why the requested source is not running, or is the last receive failure.
 
 ### `GET /api/ndi/sources` 🔒 — discovered senders
 
@@ -857,7 +857,7 @@ NDI is a LAN video protocol a browser cannot join, so the server runs the receiv
 
 `name` is what a Video layer stores as its `ndiSource`. `urlAddress` may be absent. Returns `503` if the NDI runtime is unavailable. Only a sender discovery has actually seen is ever opened, so a layer cannot point the receiver at an arbitrary host.
 
-### `GET /api/ndi/preview` — what the receiver sees
+### `GET /api/patterns/:name/ndi/preview` — what the receiver sees
 
 A binary snapshot for aiming the geometry by eye, or `204` until one has been rendered. Little-endian:
 
@@ -1210,7 +1210,7 @@ Reminder: in a `props` body the field named `color` below is sent flattened as `
 
 ### Audio — `type: "Audio"`
 
-Needs a client streaming to `POST /api/audio` (see [Capture ingest](#capture-ingest)).
+Needs a client streaming to `POST /api/patterns/:name/audio` (see [Capture ingest](#capture-ingest)).
 
 | Parameter                  | Range                                                    | Default        |
 | -------------------------- | -------------------------------------------------------- | -------------- |
@@ -1232,7 +1232,7 @@ Needs a client streaming to `POST /api/audio` (see [Capture ingest](#capture-ing
 
 ### Video — `type: "Video"`
 
-Needs a client streaming to `POST /api/video`, or the server's NDI receiver (see [Capture ingest](#capture-ingest) and [NDI](#ndi)). The capture settings are read by the capture panel and the NDI receiver; only the first enabled Video layer is captured.
+Needs a client streaming to `POST /api/patterns/:name/video`, or the server's NDI receiver (see [Capture ingest](#capture-ingest) and [NDI](#ndi)). The capture settings are read by the layer's capture panel and NDI receiver.
 
 | Parameter           | Range                                          | Default |
 | ------------------- | ---------------------------------------------- | ------- |
