@@ -657,6 +657,7 @@ Every object carries:
 | `type`    | string     | The pattern type tag — one of the values in [Pattern parameters](#pattern-parameters) |
 | `enabled` | bool       | A disabled layer keeps its slot but is skipped while ticking and blending             |
 | `opacity` | number 0–1 | Scales the whole layer's alpha as it is composited over the layers below              |
+| `blendMode` | `0`–`3` | How the layer combines with the ones below: `0` Alpha blending (default), `1` Additive, `2` Multiplication, `3` Subtraction |
 
 plus one field per configurable parameter of that `type`. In a **response**, every color is a nested `{ "r", "g", "b" }` object (channels are integers 0–255).
 
