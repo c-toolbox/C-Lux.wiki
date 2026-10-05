@@ -651,13 +651,13 @@ A **pattern** is one animated layer. The server holds an ordered list of them �
 
 Every object carries:
 
-| Field     | Type       | Meaning                                                                               |
-| --------- | ---------- | ------------------------------------------------------------------------------------- |
-| `name`    | string     | Unique within the list; the key for `PATCH` / `DELETE` / reorder / enabled            |
-| `type`    | string     | The pattern type tag — one of the values in [Pattern parameters](#pattern-parameters) |
-| `enabled` | bool       | A disabled layer keeps its slot but is skipped while ticking and blending             |
-| `opacity` | number 0–1 | Scales the whole layer's alpha as it is composited over the layers below              |
-| `blendMode` | `0`–`3` | How the layer combines with the ones below: `0` Alpha blending (default), `1` Additive, `2` Multiplication, `3` Subtraction |
+| Field       | Type       | Meaning                                                                                                                     |
+| ----------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `name`      | string     | Unique within the list; the key for `PATCH` / `DELETE` / reorder / enabled                                                  |
+| `type`      | string     | The pattern type tag — one of the values in [Pattern parameters](#pattern-parameters)                                       |
+| `enabled`   | bool       | A disabled layer keeps its slot but is skipped while ticking and blending                                                   |
+| `opacity`   | number 0–1 | Scales the whole layer's alpha as it is composited over the layers below                                                    |
+| `blendMode` | `0`–`3`    | How the layer combines with the ones below: `0` Alpha blending (default), `1` Additive, `2` Multiplication, `3` Subtraction |
 
 plus one field per configurable parameter of that `type`. In a **response**, every color is a nested `{ "r", "g", "b", "a" }` object (channels are integers 0–255, `a` is the opacity 0–1). Wherever a color is sent, `a` is optional and defaults to `1` (opaque).
 
@@ -1225,16 +1225,18 @@ Reminder: in a `props` body the field named `color` below is sent flattened as `
 
 Needs a client streaming to `POST /api/audio` (see [Capture ingest](#capture-ingest)).
 
-| Parameter            | Range                              | Default |
-| -------------------- | ---------------------------------- | ------- |
-| `mode`               | select: `0` spectrum, `1` VU meter | `0`     |
-| `gain`               | ≥0                                 | `1`     |
-| `floor` (noise gate) | 0–1                                | `0.05`  |
-| `decay`              | ≥0                                 | `6`     |
-| `hue`                | 0–360                              | `0`     |
-| `hueSpan`            | −360–360                           | `300`   |
-| `frontHz`            | 30–16000                           | `30`    |
-| `backHz`             | 30–16000                           | `16000` |
+| Parameter                  | Range                                                    | Default        |
+| -------------------------- | -------------------------------------------------------- | -------------- |
+| `mode`                     | select: `0` spectrum, `1` VU meter, `2` single frequency | `0`            |
+| `gain`                     | ≥0                                                       | `1`            |
+| `floor` (noise gate)       | 0–1                                                      | `0.05`         |
+| `decay`                    | ≥0                                                       | `6`            |
+| `hue`                      | 0–360                                                    | `0`            |
+| `hueSpan`                  | −360–360                                                 | `300`          |
+| `frontHz`                  | 30–16000                                                 | `30`           |
+| `backHz`                   | 30–16000                                                 | `16000`        |
+| `hz` (single frequency)    | 30–16000                                                 | `100`          |
+| `color` (single frequency) | 0–255 per channel                                        | `77, 171, 247` |
 
 ### Video — `type: "Video"`
 
