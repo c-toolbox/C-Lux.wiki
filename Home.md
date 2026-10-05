@@ -2,7 +2,7 @@
 
 Every look in C-Lux is built by stacking pattern layers. A pattern is a small animation that paints the whole ring on every tick, together with an alpha channel that says how strongly it covers the layers beneath it. The server blends the stack from the bottom up into a single frame and pushes that frame out over Art-Net, so a finished look is usually two or three patterns on top of each other rather than one clever effect: a gradient wash for the base tone, a comet or a ripple for movement, and a sparkle on top for texture.
 
-This page lists every pattern that ships with C-Lux, in the order they appear in the editor's _Add pattern_ menu. In addition to the options documented below, every pattern has three shared controls: a **Name**, a unique label used to identify it in the API and in saved scenes; an **Enabled** toggle, which leaves the layer in the list but skips it while blending; and **Opacity**, which scales how strongly the layer covers the ones beneath it, so any pattern can be dropped back to a hint of itself over a base wash. Positions, widths and speeds are expressed as fractions of the ring rather than in light counts, so a pattern keeps its look if the installation is later rebuilt with a different number of LEDs.
+This page lists every pattern that ships with C-Lux, in the order they appear in the editor's _Add pattern_ menu. In addition to the options documented below, every pattern has three shared controls: a **Name**, a unique label used to identify it in the API and in saved scenes; an **Enabled** toggle, which leaves the layer in the list but skips it while blending; and **Opacity**, which scales how strongly the layer covers the ones beneath it, so any pattern can be dropped back to a hint of itself over a base wash. Every color picker also carries an alpha channel: a translucent color covers the layers beneath it only partly, exactly as if its part of the pattern had a lower opacity, and in two-color patterns the transparency is mixed along with the color. Positions, widths and speeds are expressed as fractions of the ring rather than in light counts, so a pattern keeps its look if the installation is later rebuilt with a different number of LEDs.
 
 ## Contents
 
@@ -659,7 +659,7 @@ Every object carries:
 | `opacity` | number 0–1 | Scales the whole layer's alpha as it is composited over the layers below              |
 | `blendMode` | `0`–`3` | How the layer combines with the ones below: `0` Alpha blending (default), `1` Additive, `2` Multiplication, `3` Subtraction |
 
-plus one field per configurable parameter of that `type`. In a **response**, every color is a nested `{ "r", "g", "b" }` object (channels are integers 0–255).
+plus one field per configurable parameter of that `type`. In a **response**, every color is a nested `{ "r", "g", "b", "a" }` object (channels are integers 0–255, `a` is the opacity 0–1). Wherever a color is sent, `a` is optional and defaults to `1` (opaque).
 
 ### Adding a pattern
 
@@ -686,7 +686,7 @@ Response: `201 { "name": "base wash" }`.
 
 Note the asymmetry between the response object and the `props` you send:
 
-- The **primary color** — the field named `color` in the parameter tables — is sent **flattened** as top-level `r`, `g`, `b` in `props`, not as a nested object.
+- The **primary color** — the field named `color` in the parameter tables — is sent **flattened** as top-level `r`, `g`, `b` (and optionally `a`) in `props`, not as a nested object.
 - Any **secondary color** (`color2`) and any **color list** (`colors`, used by Meteors) stay **nested** `{ "r", "g", "b" }` objects.
 - `props` must include `name` and **every** parameter listed for the type (there are no server-side defaults on creation). `opacity` is optional and defaults to `1`.
 - `enabled` is **not** accepted here; a new layer is always enabled. Mute it afterwards with the enabled endpoint.
