@@ -1233,6 +1233,10 @@ Needs a client streaming to `POST /api/audio` (see [Capture ingest](#capture-ing
 | `decay`                    | ≥0                                                       | `6`            |
 | `hue`                      | 0–360                                                    | `0`            |
 | `hueSpan`                  | −360–360                                                 | `300`          |
+| `colorMode`                | select: `0` hue sweep, `1` two colors, `2` color map     | `0`            |
+| `frontColor` (two colors)  | 0–255 per channel                                        | `77, 171, 247` |
+| `backColor` (two colors)   | 0–255 per channel                                        | `255, 64, 129` |
+| `colorMap` (color map)     | 1–16 stops `{ t, r, g, b, a? }`, `t` 0–1                 | 3 stops        |
 | `frontHz`                  | 30–16000                                                 | `30`           |
 | `backHz`                   | 30–16000                                                 | `16000`        |
 | `hz` (single frequency)    | 30–16000                                                 | `100`          |
