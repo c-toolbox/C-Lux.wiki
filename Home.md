@@ -595,36 +595,40 @@ Endpoints **not** marked 🔒 never require a token — this includes the whole 
 
 ## Endpoint summary
 
-| Method      | Path                              | Auth | Purpose                                      |
-| ----------- | --------------------------------- | :--: | -------------------------------------------- |
-| `GET`       | `/api/patterns`                   |      | List the active pattern layers               |
-| `POST`      | `/api/patterns`                   |  🔒  | Add a pattern layer                          |
-| `PATCH`     | `/api/patterns/:name`             |  🔒  | Change a pattern's parameters                |
-| `PUT`       | `/api/patterns/:name/enabled`     |  🔒  | Mute or unmute a layer                       |
-| `DELETE`    | `/api/patterns/:name`             |  🔒  | Remove a layer                               |
-| `POST`      | `/api/patterns/reorder`           |  🔒  | Reorder the layers (blend order)             |
-| `POST`      | `/api/patterns/clear`             |      | Remove every layer                           |
-| `GET`       | `/api/scenes`                     |      | List saved scenes                            |
-| `GET`       | `/api/scenes/applied`             |      | Names of the scenes currently switched on    |
-| `POST`      | `/api/scenes`                     |  🔒  | Save the active layers as a scene            |
-| `POST`      | `/api/scenes/import`              |  🔒  | Add a scene from an exported object          |
-| `POST`      | `/api/scenes/reorder`             |  🔒  | Reorder the scene list                       |
-| `PATCH`     | `/api/scenes/:name`               |  🔒  | Rename a scene                               |
-| `DELETE`    | `/api/scenes/:name`               |  🔒  | Delete a scene                               |
-| `POST`      | `/api/scenes/:name/apply`         |      | Add a scene's layers to the active list      |
-| `POST`      | `/api/scenes/:name/unapply`       |      | Remove a scene's layers from the active list |
-| `POST`      | `/api/scenes/:name/replace`       |      | Replace the active list with a scene         |
-| `GET` `PUT` | `/api/blackout`                   |      | Read / set the master blackout               |
-| `GET` `PUT` | `/api/half-light`                 |      | Read / set half-light mode                   |
-| `GET` `PUT` | `/api/solid-color`                |      | Read / set the fixed work-light layer        |
-| `GET` `PUT` | `/api/debug`                      |  🔒  | Read / set the debug output overrides        |
-| `POST`      | `/api/patterns/:name/audio`       |      | Feed one analysis frame to an Audio layer    |
-| `POST`      | `/api/patterns/:name/video`       |      | Feed one sampled strip to a Video layer      |
-| `GET`       | `/api/patterns/:name/ndi`         |      | State of a Video layer's NDI receiver        |
-| `GET`       | `/api/patterns/:name/ndi/preview` |      | Binary preview of the received NDI frame     |
-| `GET`       | `/api/ndi/sources`                |  🔒  | NDI senders visible on the network           |
-| `GET`       | `/api/stream`                     |      | Server-Sent Events stream of blended frames  |
-| `GET` `PUT` | `/api/config`                     |  🔒  | Read / write `config.json`                   |
+| Method      | Path                                  | Auth | Purpose                                      |
+| ----------- | ------------------------------------- | :--: | -------------------------------------------- |
+| `GET`       | `/api/patterns`                       |      | List the active pattern layers               |
+| `POST`      | `/api/patterns`                       |  🔒  | Add a pattern layer                          |
+| `PATCH`     | `/api/patterns/:name`                 |  🔒  | Change a pattern's parameters                |
+| `PUT`       | `/api/patterns/:name/enabled`         |  🔒  | Mute or unmute a layer                       |
+| `DELETE`    | `/api/patterns/:name`                 |  🔒  | Remove a layer                               |
+| `POST`      | `/api/patterns/reorder`               |  🔒  | Reorder the layers (blend order)             |
+| `POST`      | `/api/patterns/clear`                 |      | Remove every layer                           |
+| `GET`       | `/api/scenes`                         |      | List saved scenes                            |
+| `GET`       | `/api/scenes/applied`                 |      | Names of the scenes currently switched on    |
+| `POST`      | `/api/scenes`                         |  🔒  | Save the active layers as a scene            |
+| `POST`      | `/api/scenes/import`                  |  🔒  | Add a scene from an exported object          |
+| `POST`      | `/api/scenes/reorder`                 |  🔒  | Reorder the scene list                       |
+| `PATCH`     | `/api/scenes/:name`                   |  🔒  | Rename a scene                               |
+| `DELETE`    | `/api/scenes/:name`                   |  🔒  | Delete a scene                               |
+| `POST`      | `/api/scenes/:name/apply`             |      | Add a scene's layers to the active list      |
+| `POST`      | `/api/scenes/:name/unapply`           |      | Remove a scene's layers from the active list |
+| `POST`      | `/api/scenes/:name/replace`           |      | Replace the active list with a scene         |
+| `GET`       | `/api/scenes/timelines`               |      | Where the running scene timelines are at     |
+| `PUT`       | `/api/scenes/:name/timeline`          |  🔒  | Replace the timeline a scene is playing      |
+| `DELETE`    | `/api/scenes/:name/timeline`          |  🔒  | Remove a scene's timeline                    |
+| `PUT`       | `/api/scenes/:name/timeline/playback` |      | Play, pause or seek a scene's timeline       |
+| `GET` `PUT` | `/api/blackout`                       |      | Read / set the master blackout               |
+| `GET` `PUT` | `/api/half-light`                     |      | Read / set half-light mode                   |
+| `GET` `PUT` | `/api/solid-color`                    |      | Read / set the fixed work-light layer        |
+| `GET` `PUT` | `/api/debug`                          |  🔒  | Read / set the debug output overrides        |
+| `POST`      | `/api/patterns/:name/audio`           |      | Feed one analysis frame to an Audio layer    |
+| `POST`      | `/api/patterns/:name/video`           |      | Feed one sampled strip to a Video layer      |
+| `GET`       | `/api/patterns/:name/ndi`             |      | State of a Video layer's NDI receiver        |
+| `GET`       | `/api/patterns/:name/ndi/preview`     |      | Binary preview of the received NDI frame     |
+| `GET`       | `/api/ndi/sources`                    |  🔒  | NDI senders visible on the network           |
+| `GET`       | `/api/stream`                         |      | Server-Sent Events stream of blended frames  |
+| `GET` `PUT` | `/api/config`                         |  🔒  | Read / write `config.json`                   |
 
 ## Patterns
 
@@ -749,6 +753,33 @@ Scenes are **additive** by default. The server tracks which scenes are "applied"
 The apply / unapply / replace endpoints are open (no password), so a cue system can switch looks. They answer `404` for an unknown scene name. A scene is dropped from the applied set automatically if one of its layers is later removed or edited away.
 
 Scene changes cross-fade rather than cut, over `server.sceneTransition` seconds (see [Configuration](#configuration)).
+
+### Timelines
+
+A scene may carry a `timeline` that switches its layers on and off over time:
+
+```json
+{
+  "duration": 30,
+  "loop": true,
+  "tracks": {
+    "drift": [{ "start": 0, "end": 12, "fadeIn": 2, "fadeOut": 3 }]
+  }
+}
+```
+
+All times are in seconds. `tracks` is keyed by pattern name. A layer with a track is lit only during its clips, easing in over `fadeIn` after `start` and out over `fadeOut` before `end`; a layer without one is always lit. Clips must lie within `0`–`duration`, and their fades must fit inside them. While its timeline has it off, a layer holds its animation still. A timed layer can't be muted through the enabled endpoint (`400`).
+
+Applying or replacing with a scene starts its timeline from `0`; every applied scene runs a clock of its own, and a layer timed by more than one takes the brightest. A one-shot timeline (`"loop": false`) stops at its end.
+
+| Call                                      | Body                                    | Response             | Notes                                                                                                                               |
+| ----------------------------------------- | --------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/scenes/timelines`               | —                                       | `TimelinePlayback[]` | `{ "scene", "timeline", "time", "playing" }` for every running timeline, in scene-list order                                        |
+| `PUT /api/scenes/:name/timeline` 🔒       | a timeline object                       | `TimelinePlayback[]` | the **whole body** is the timeline; tracks may only name active layers; it reaches the saved scene with the next `POST /api/scenes` |
+| `PUT /api/scenes/:name/timeline/playback` | `{ "playing"?: bool, "time"?: number }` | `TimelinePlayback[]` | `404` if the scene has no running timeline; playing a finished one-shot timeline starts it over                                     |
+| `DELETE /api/scenes/:name/timeline` 🔒    | —                                       | `TimelinePlayback[]` | stops the timeline, leaving its layers always on; the next `POST /api/scenes` drops it from the saved scene                         |
+
+Saving a scene keeps only the tracks of the layers it saves.
 
 ## House controls
 
