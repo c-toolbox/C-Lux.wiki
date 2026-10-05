@@ -501,22 +501,23 @@ Strikes per second is the average rate, and flashes is the upper bound on the st
 
 ## Audio
 
-Audio visualises the sound a capture client streams to `POST /api/audio`. The browser does the analysis and posts frames containing 32 band magnitudes plus an overall level; the pattern keeps a peak-following value per band that jumps straight to a new peak and then falls off, so the lights track transients crisply instead of flickering at the frame rate. Because the analysis happens in the browser, any machine on the dome network with a microphone or a loopback device can become the audio source — both the landing page and the editor grow a capture panel whenever an Audio layer is enabled.
+Audio visualises the sound a capture client streams to `POST /api/audio`. The browser does the analysis and posts frames containing 32 band magnitudes plus an overall level; the pattern keeps a peak-following value per band that jumps straight to a new peak and then falls off, so the lights track transients crisply instead of flickering at the frame rate. Because the analysis happens in the browser, any machine on the dome network with a microphone or a loopback device can become the audio source — both the landing page and the editor grow a capture panel whenever an Audio layer is enabled. The pattern stores what to record: **System audio** asks the browser to share a screen or tab with its sound, **Input device** records a line-in, microphone or loopback device. Only the first enabled Audio layer is captured; any further one shows the same feed.
 
 Both modes are drawn outward from the top of the ring and mirrored down both sides. In **Spectrum** mode bass sits at the top and treble at the bottom, with the 32 bands interpolated across the lights so the ring shows a smooth curve rather than hard steps. In **VU meter** mode the ring fills down from the top in proportion to overall loudness, with the light at the tip dimmed to feather the end of the meter. Gain scales the incoming signal, the noise gate rescales everything below it to silence so a quiet room stays dark, and decay controls how quickly peaks fall back — set it to zero to hold peaks indefinitely. Base hue and hue span color the display by position, so a span of 300° runs the ring through most of the spectrum and a negative span runs it backwards. The front and back frequencies narrow what the ring covers: pulling them in around the range that actually carries the music spends every light on it instead of on empty sub-bass and air.
 
 **Configuration**
 
-| Option          | Default    | Description                                                                 |
-| --------------- | ---------- | --------------------------------------------------------------------------- |
-| Mode            | `Spectrum` | `Spectrum` maps frequency bands around the ring; `VU meter` shows loudness. |
-| Gain            | `1`        | Multiplier applied to the incoming signal before gating.                    |
-| Noise gate      | `0.05`     | Level below which the signal reads as silence (0–1).                        |
-| Decay           | `6`        | How fast a peak falls back; `0` holds it.                                   |
-| Base hue        | `0`        | Hue in degrees (0–360) at the top of the ring.                              |
-| Hue span        | `300`      | Degrees of hue (−360 to 360) covered from top to bottom; negative reverses. |
-| Front frequency | `30`       | Frequency in Hz shown at the top of the ring.                               |
-| Back frequency  | `16000`    | Frequency in Hz shown at the bottom of the ring.                            |
+| Option          | Default        | Description                                                                 |
+| --------------- | -------------- | --------------------------------------------------------------------------- |
+| Source          | `System audio` | What the capture panel records: system audio or an input device.            |
+| Mode            | `Spectrum`     | `Spectrum` maps frequency bands around the ring; `VU meter` shows loudness. |
+| Gain            | `1`            | Multiplier applied to the incoming signal before gating.                    |
+| Noise gate      | `0.05`         | Level below which the signal reads as silence (0–1).                        |
+| Decay           | `6`            | How fast a peak falls back; `0` holds it.                                   |
+| Base hue        | `0`            | Hue in degrees (0–360) at the top of the ring.                              |
+| Hue span        | `300`          | Degrees of hue (−360 to 360) covered from top to bottom; negative reverses. |
+| Front frequency | `30`           | Frequency in Hz shown at the top of the ring.                               |
+| Back frequency  | `16000`        | Frequency in Hz shown at the bottom of the ring.                            |
 
 ![Audio preview](patterns/audio.webp)
 
@@ -524,9 +525,9 @@ Both modes are drawn outward from the top of the ring and mirrored down both sid
 
 ## Video
 
-Video paints the ring with a live picture that a capture client streams to `POST /api/video`. The browser does all the reduction and posts a _strip_ — a single row of colors together with its width — so the capture side never needs to know how many lights the installation has, and any machine on the dome network can be the source. Both the landing page and the editor grow a capture panel whenever a Video layer is enabled, and it can either share a screen, a window or a tab, which is how a player or a VJ tool gets its output in here without a native integration, or open a camera.
+Video paints the ring with a live picture that a capture client streams to `POST /api/video`. The browser does all the reduction and posts a _strip_ — a single row of colors together with its width — so the capture side never needs to know how many lights the installation has, and any machine on the dome network can be the source. Both the landing page and the editor grow a capture panel whenever a Video layer is enabled. The pattern stores where its picture comes from: a shared screen, window or tab, which is how a player or a VJ tool gets its output in here without a native integration; a camera; or an **NDI stream**, which the server receives itself as soon as the layer is enabled, from the sender named in the pattern, and retries every few seconds while that sender cannot be found. Only the first enabled Video layer is captured; any further one shows the same feed.
 
-The panel has two modes and a preview that draws what is being read on top of the feed. In **Strip** mode the frame collapses to its own pixel columns, so a wide, short video maps straight onto the circumference; the strip position and height sliders pick the band of the frame that gets flattened. In **Fisheye rim** mode the client samples a ring just inside a circular image and throws those colors outwards, the way an ambient backlight follows the edges of a screen: center X and Y place the circle, radius sizes it, ring width thickens it from a single circle of pixels into a band that is averaged across, and rotation drags the feed's "up" onto the top of the light ring. The radius is measured against the shorter side of the frame, so the sampled ring stays a circle on a 16:9 feed instead of stretching into an ellipse. Sampling is averaged in linear light, so a rim that mixes bright and dark patches stays lively instead of going muddy.
+The pattern also stores how the frame is sampled, in one of two modes, and the panel shows a preview that draws what is being read on top of the feed. In the editor the panel's sliders save straight to the pattern, so the sampling can be aimed by eye; on the landing page they are hidden and the panel only starts and stops a browser capture. In **Strip** mode the frame collapses to its own pixel columns, so a wide, short video maps straight onto the circumference; the strip position and height pick the band of the frame that gets flattened. In **Fisheye rim** mode the sampler reads a ring just inside a circular image and throws those colors outwards, the way an ambient backlight follows the edges of a screen: center X and Y place the circle, radius sizes it, ring width thickens it from a single circle of pixels into a band that is averaged across, and rim rotation drags the feed's "up" onto the top of the light ring. The radius is measured against the shorter side of the frame, so the sampled ring stays a circle on a 16:9 feed instead of stretching into an ellipse. Sampling is averaged in linear light, so a rim that mixes bright and dark patches stays lively instead of going muddy.
 
 The pattern itself is about placing that strip and grading it. Rotation turns the strip around the ring so the picture lines up with the room, and direction flips which way it runs; between them you can match any orientation of the physical strip without moving a cable. Fit decides what happens when the strip and the ring are not the same width: Smooth interpolates between neighbouring pixels for a soft, continuous image, while Sharp takes the nearest one and keeps hard edges hard. When the strip happens to be exactly as wide as the ring and nothing is rotated, both fits land on one pixel per light. Smoothing averages the picture over time — up to half a second at the top of the range — which steadies a noisy or low-light feed at the cost of response; it is a time window rather than a rate, so it behaves the same whatever tick rate the server runs at.
 
@@ -534,14 +535,23 @@ Saturation pivots each color around its Rec. 709 luma, so pushing it above 1 dee
 
 **Configuration**
 
-| Option     | Default     | Description                                                                   |
-| ---------- | ----------- | ----------------------------------------------------------------------------- |
-| Rotation   | `0`         | Fraction of the ring to turn the strip by, to line it up with the room (0–1). |
-| Direction  | `Clockwise` | Which way the strip runs around the ring.                                     |
-| Fit        | `Smooth`    | Smooth interpolates between pixels; Sharp takes the nearest one.              |
-| Smoothing  | `0.2`       | Temporal averaging window (0–1, up to half a second); steadies a noisy feed.  |
-| Saturation | `1.2`       | Color boost around each light's luma; 1 leaves the feed as it is.             |
-| Gamma      | `1`         | Above 1 deepens the darks, below 1 lifts them; must be greater than 0.        |
+| Option         | Default            | Description                                                                   |
+| -------------- | ------------------ | ----------------------------------------------------------------------------- |
+| Source         | `Screen or window` | Camera, screen or window (both captured by a browser tab), or NDI stream.     |
+| Sampling       | `Fisheye rim`      | `Strip` flattens a band of the frame; `Fisheye rim` reads a circle inside it. |
+| NDI source     | _empty_            | Name of the NDI sender to receive, as the capture panel lists it.             |
+| Center X / Y   | `0.5`              | Center of the sampled circle, as fractions of the frame (fisheye).            |
+| Radius         | `1`                | Circle radius as a fraction of half the frame's shorter side, 0–1.4.          |
+| Ring width     | `0`                | Thickness of the sampled band as a fraction of the radius (fisheye).          |
+| Rim rotation   | `0`                | Where light 0 reads from, as a fraction of a turn from the top (fisheye).     |
+| Strip position | `0.5`              | Vertical center of the flattened band, as a fraction of the height (strip).   |
+| Strip height   | `0.025`            | Height of the flattened band, 0.005–1 of the frame (strip).                   |
+| Rotation       | `0`                | Fraction of the ring to turn the strip by, to line it up with the room (0–1). |
+| Direction      | `Clockwise`        | Which way the strip runs around the ring.                                     |
+| Fit            | `Smooth`           | Smooth interpolates between pixels; Sharp takes the nearest one.              |
+| Smoothing      | `0.2`              | Temporal averaging window (0–1, up to half a second); steadies a noisy feed.  |
+| Saturation     | `1.2`              | Color boost around each light's luma; 1 leaves the feed as it is.             |
+| Gamma          | `1`                | Above 1 deepens the darks, below 1 lifts them; must be greater than 0.        |
 
 ![Video preview](patterns/video.webp)
 
@@ -562,7 +572,7 @@ Every endpoint lives under the `/api` prefix on the server's HTTP port (`server.
 - **Response bodies** are JSON, except the two binary endpoints (`GET /api/ndi/preview`, and the `text/event-stream` of `GET /api/stream`). Successful calls that have nothing to return answer `204 No Content`.
 - **Errors** always have the shape `{ "error": "<message>" }` with an appropriate status code. A malformed body is `400`, a missing editor token is `401`, a missing pattern or scene is `404`, an unknown path under `/api` is `404` (`{ "error": "Not found" }`), and an unexpected server fault is `500`. The message is meant to be shown to a person; do not switch on its text.
 - **Names** (pattern names, scene names) are used both as map keys and as URL path segments, so URL-encode them in a path (`/api/scenes/My%20Look`). A name is trimmed of surrounding whitespace, must be 1–60 characters, and may contain only letters, numbers, spaces and the characters `-` `_` `.` `'`. The name `solid-color` is reserved (see [The solid color layer](#the-solid-color-layer)).
-- **Numbers** in any request must be finite. `null`, `NaN`, `Infinity` and numeric strings are all rejected with `400`.
+- **Numbers** in any request must be finite. `null`, `NaN`, `Infinity` and numeric strings are all rejected with `400`. The only strings a pattern accepts are its text parameters (such as a Video layer's `ndiSource`).
 - The server keeps its state in memory. The **active pattern list is not persisted** — it survives only if saved as a scene — while **scenes and `config.json` are written to disk**. A restart clears the active patterns, every editor session token, the blackout/half-light/debug flags and the solid color layer.
 
 ## Authentication
@@ -585,37 +595,36 @@ Endpoints **not** marked 🔒 never require a token — this includes the whole 
 
 ## Endpoint summary
 
-| Method      | Path                          | Auth | Purpose                                       |
-| ----------- | ----------------------------- | :--: | --------------------------------------------- |
-| `GET`       | `/api/patterns`               |      | List the active pattern layers                |
-| `POST`      | `/api/patterns`               |  🔒  | Add a pattern layer                           |
-| `PATCH`     | `/api/patterns/:name`         |  🔒  | Change a pattern's parameters                 |
-| `PUT`       | `/api/patterns/:name/enabled` |  🔒  | Mute or unmute a layer                        |
-| `DELETE`    | `/api/patterns/:name`         |  🔒  | Remove a layer                                |
-| `POST`      | `/api/patterns/reorder`       |  🔒  | Reorder the layers (blend order)              |
-| `POST`      | `/api/patterns/clear`         |      | Remove every layer                            |
-| `GET`       | `/api/scenes`                 |      | List saved scenes                             |
-| `GET`       | `/api/scenes/applied`         |      | Names of the scenes currently switched on     |
-| `POST`      | `/api/scenes`                 |  🔒  | Save the active layers as a scene             |
-| `POST`      | `/api/scenes/import`          |  🔒  | Add a scene from an exported object           |
-| `POST`      | `/api/scenes/reorder`         |  🔒  | Reorder the scene list                        |
-| `PATCH`     | `/api/scenes/:name`           |  🔒  | Rename a scene                                |
-| `DELETE`    | `/api/scenes/:name`           |  🔒  | Delete a scene                                |
-| `POST`      | `/api/scenes/:name/apply`     |      | Add a scene's layers to the active list       |
-| `POST`      | `/api/scenes/:name/unapply`   |      | Remove a scene's layers from the active list  |
-| `POST`      | `/api/scenes/:name/replace`   |      | Replace the active list with a scene          |
-| `GET` `PUT` | `/api/blackout`               |      | Read / set the master blackout                |
-| `GET` `PUT` | `/api/half-light`             |      | Read / set half-light mode                    |
-| `GET` `PUT` | `/api/solid-color`            |      | Read / set the fixed work-light layer         |
-| `GET` `PUT` | `/api/debug`                  |  🔒  | Read / set the debug output overrides         |
-| `POST`      | `/api/audio`                  |      | Feed one analysis frame to Audio layers       |
-| `POST`      | `/api/video`                  |      | Feed one sampled strip to Video layers        |
-| `GET`       | `/api/ndi`                    |      | State of the server's NDI receiver            |
-| `GET`       | `/api/ndi/sources`            |      | NDI senders visible on the network            |
-| `PUT`       | `/api/ndi`                    |      | Open/close an NDI source and aim the sampling |
-| `GET`       | `/api/ndi/preview`            |      | Binary preview of the received NDI frame      |
-| `GET`       | `/api/stream`                 |      | Server-Sent Events stream of blended frames   |
-| `GET` `PUT` | `/api/config`                 |  🔒  | Read / write `config.json`                    |
+| Method      | Path                          | Auth | Purpose                                      |
+| ----------- | ----------------------------- | :--: | -------------------------------------------- |
+| `GET`       | `/api/patterns`               |      | List the active pattern layers               |
+| `POST`      | `/api/patterns`               |  🔒  | Add a pattern layer                          |
+| `PATCH`     | `/api/patterns/:name`         |  🔒  | Change a pattern's parameters                |
+| `PUT`       | `/api/patterns/:name/enabled` |  🔒  | Mute or unmute a layer                       |
+| `DELETE`    | `/api/patterns/:name`         |  🔒  | Remove a layer                               |
+| `POST`      | `/api/patterns/reorder`       |  🔒  | Reorder the layers (blend order)             |
+| `POST`      | `/api/patterns/clear`         |      | Remove every layer                           |
+| `GET`       | `/api/scenes`                 |      | List saved scenes                            |
+| `GET`       | `/api/scenes/applied`         |      | Names of the scenes currently switched on    |
+| `POST`      | `/api/scenes`                 |  🔒  | Save the active layers as a scene            |
+| `POST`      | `/api/scenes/import`          |  🔒  | Add a scene from an exported object          |
+| `POST`      | `/api/scenes/reorder`         |  🔒  | Reorder the scene list                       |
+| `PATCH`     | `/api/scenes/:name`           |  🔒  | Rename a scene                               |
+| `DELETE`    | `/api/scenes/:name`           |  🔒  | Delete a scene                               |
+| `POST`      | `/api/scenes/:name/apply`     |      | Add a scene's layers to the active list      |
+| `POST`      | `/api/scenes/:name/unapply`   |      | Remove a scene's layers from the active list |
+| `POST`      | `/api/scenes/:name/replace`   |      | Replace the active list with a scene         |
+| `GET` `PUT` | `/api/blackout`               |      | Read / set the master blackout               |
+| `GET` `PUT` | `/api/half-light`             |      | Read / set half-light mode                   |
+| `GET` `PUT` | `/api/solid-color`            |      | Read / set the fixed work-light layer        |
+| `GET` `PUT` | `/api/debug`                  |  🔒  | Read / set the debug output overrides        |
+| `POST`      | `/api/audio`                  |      | Feed one analysis frame to Audio layers      |
+| `POST`      | `/api/video`                  |      | Feed one sampled strip to Video layers       |
+| `GET`       | `/api/ndi`                    |      | State of the server's NDI receiver           |
+| `GET`       | `/api/ndi/sources`            |  🔒  | NDI senders visible on the network           |
+| `GET`       | `/api/ndi/preview`            |      | Binary preview of the received NDI frame     |
+| `GET`       | `/api/stream`                 |      | Server-Sent Events stream of blended frames  |
+| `GET` `PUT` | `/api/config`                 |  🔒  | Read / write `config.json`                   |
 
 ## Patterns
 
@@ -823,7 +832,7 @@ The total body length must be exactly `2 + width * 3` bytes and at most 8 KB, or
 
 ## NDI
 
-NDI is a LAN video protocol a browser cannot join, so the server runs the receiver itself; a client only picks a source and aims the sampling. These endpoints need the optional `grandi` dependency and the NDI runtime on the server — without them the endpoints still answer, reporting why in `supported` / `reason`, and calls that need the runtime return `503`.
+NDI is a LAN video protocol a browser cannot join, so the server runs the receiver itself. It opens the sender named by the first enabled Video layer whose source is NDI, samples it with that layer's settings, and closes it again once no such layer is enabled; there is no endpoint to open a source directly. A source that cannot be opened is retried every 5 seconds. These endpoints need the optional `grandi` dependency and the NDI runtime on the server — without them the endpoints still answer, reporting why in `supported` / `reason`, and calls that need the runtime return `503`.
 
 ### `GET /api/ndi` — receiver state
 
@@ -833,42 +842,20 @@ NDI is a LAN video protocol a browser cannot join, so the server runs the receiv
   "reason": null,
   "running": true,
   "source": "STUDIO (OBS)",
-  "mode": "fisheye",
-  "geometry": {
-    "centerX": 0.5,
-    "centerY": 0.5,
-    "radius": 1,
-    "ringWidth": 0,
-    "rotation": 0,
-    "stripY": 0.5,
-    "stripHeight": 0.025
-  },
   "connections": 1,
   "error": null
 }
 ```
 
-`connections` is how many senders are currently feeding the receiver (`0` means the source went away); `error` is the last receive failure, cleared when a new source is opened.
+`source` is the sender the Video layer asks for, whether or not it could be opened. `connections` is how many senders are currently feeding the receiver (`0` means the source went away); `error` says why the requested source is not running, or is the last receive failure.
 
-### `GET /api/ndi/sources` — discovered senders
+### `GET /api/ndi/sources` 🔒 — discovered senders
 
 ```json
 [{ "name": "STUDIO (OBS)", "urlAddress": "192.168.1.20:5961" }]
 ```
 
-`name` is what you pass back to open a source. `urlAddress` may be absent. Returns `503` if the NDI runtime is unavailable.
-
-### `PUT /api/ndi` — open/close and aim
-
-All fields optional; the response is the same shape as `GET /api/ndi`.
-
-| Field      | Type                     | Effect                                                                                                                                                                                                                                             |
-| ---------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`   | string / `null`          | The `name` of a discovered sender to open, or `null` to stop. Omit to leave the current source running. Only a source discovery has actually seen can be opened, so this cannot point the receiver at an arbitrary host; an unknown name is `404`. |
-| `mode`     | `"strip"` or `"fisheye"` | How the frame is reduced to a strip                                                                                                                                                                                                                |
-| `geometry` | object                   | Which pixels are sampled. **If present, all seven keys are required.** `centerX`, `centerY`, `ringWidth`, `rotation`, `stripY`, `stripHeight` are fractions 0–1; `radius` is 0–2.                                                                  |
-
-The mode and geometry are remembered whether or not a source is running, and seed the next one opened.
+`name` is what a Video layer stores as its `ndiSource`. `urlAddress` may be absent. Returns `503` if the NDI runtime is unavailable. Only a sender discovery has actually seen is ever opened, so a layer cannot point the receiver at an arbitrary host.
 
 ### `GET /api/ndi/preview` — what the receiver sees
 
@@ -1227,6 +1214,7 @@ Needs a client streaming to `POST /api/audio` (see [Capture ingest](#capture-ing
 
 | Parameter                  | Range                                                    | Default        |
 | -------------------------- | -------------------------------------------------------- | -------------- |
+| `input`                    | select: `0` system audio, `1` input device               | `0`            |
 | `mode`                     | select: `0` spectrum, `1` VU meter, `2` single frequency | `0`            |
 | `gain`                     | ≥0                                                       | `1`            |
 | `floor` (noise gate)       | 0–1                                                      | `0.05`         |
@@ -1244,13 +1232,23 @@ Needs a client streaming to `POST /api/audio` (see [Capture ingest](#capture-ing
 
 ### Video — `type: "Video"`
 
-Needs a client streaming to `POST /api/video`, or the server's NDI receiver (see [Capture ingest](#capture-ingest) and [NDI](#ndi)).
+Needs a client streaming to `POST /api/video`, or the server's NDI receiver (see [Capture ingest](#capture-ingest) and [NDI](#ndi)). The capture settings are read by the capture panel and the NDI receiver; only the first enabled Video layer is captured.
 
-| Parameter           | Range                                         | Default |
-| ------------------- | --------------------------------------------- | ------- |
-| `offset` (rotation) | 0–1                                           | `0`     |
-| `direction`         | select: `1` clockwise, `-1` counter-clockwise | `1`     |
-| `fit`               | select: `0` smooth, `1` sharp                 | `0`     |
-| `smoothing`         | 0–1                                           | `0.2`   |
-| `saturation`        | ≥0                                            | `1.2`   |
-| `gamma`             | >0                                            | `1`     |
+| Parameter           | Range                                          | Default |
+| ------------------- | ---------------------------------------------- | ------- |
+| `input`             | select: `0` camera, `1` screen, `2` NDI        | `1`     |
+| `ndiSource`         | text, at most 256 characters, no control chars | `""`    |
+| `sampling`          | select: `0` strip, `1` fisheye rim             | `1`     |
+| `centerX`           | 0–1                                            | `0.5`   |
+| `centerY`           | 0–1                                            | `0.5`   |
+| `radius`            | 0–1.4                                          | `1`     |
+| `ringWidth`         | 0–1                                            | `0`     |
+| `rotation`          | 0–1                                            | `0`     |
+| `stripY`            | 0–1                                            | `0.5`   |
+| `stripHeight`       | 0.005–1                                        | `0.025` |
+| `offset` (rotation) | 0–1                                            | `0`     |
+| `direction`         | select: `1` clockwise, `-1` counter-clockwise  | `1`     |
+| `fit`               | select: `0` smooth, `1` sharp                  | `0`     |
+| `smoothing`         | 0–1                                            | `0.2`   |
+| `saturation`        | ≥0                                             | `1.2`   |
+| `gamma`             | >0                                             | `1`     |
