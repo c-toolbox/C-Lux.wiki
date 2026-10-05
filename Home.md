@@ -91,7 +91,7 @@ Sparkle lights individual LEDs at random and lets each one fade back out on its 
 
 Density controls how many sparkles are lit per second, measured as a share of the ring — a value of `1` ignites as many sparkles per second as there are lights, so useful settings are usually well under that. Decay controls how long each one lingers: a high decay gives a hard, camera-flash twinkle, while a low decay leaves the sparkles glowing long enough to overlap and build a shimmer. The two interact, so raising the density while lowering the decay is the quickest way to go from occasional flecks to a continuous field of light.
 
-Color is picked per sparkle rather than set once for the layer. Each one draws a hue at random from a window that begins at the base hue and spans the hue range, so the range is what decides the character: leave it at `0` and every sparkle ignites in the same color, open it a little for a palette that stays within one family, or take it to the full `360°` and the ring becomes confetti, with every point a different color. Saturation sets how strongly those hues read, and its default of `0` washes them out to plain white, which is the classic glitter look and what you get if you never touch the color controls at all.
+Color is picked per sparkle rather than set once for the layer. Each one shifts the hue of the chosen color at random within a window centered on it, so the hue range is what decides the character: leave it at `0` and every sparkle ignites in exactly the chosen color, open it a little for a palette that stays within one family, or take it to the full `360°` and the ring becomes confetti, with every point a different color. The saturation and brightness of the chosen color carry over to every sparkle, so the default white stays plain white, the classic glitter look, whatever the hue range.
 
 **Configuration**
 
@@ -99,9 +99,8 @@ Color is picked per sparkle rather than set once for the layer. Each one draws a
 | ---------------- | ------- | -------------------------------------------------------------------------- |
 | Density (ring/s) | `0.14`  | Share of the ring igniting per second; `1` means one per light per second. |
 | Decay            | `3`     | Exponential fade rate; higher fades sparkles out faster.                   |
-| Hue (°)          | `0`     | Start of the hue window each sparkle draws from, in degrees (0–360).       |
+| Color            | white   | Color of the sparkles; the hue window is centered on its hue.              |
 | Hue range (°)    | `0`     | Width of that window; `0` gives one color, `360` the whole spectrum.       |
-| Saturation       | `0`     | HSV saturation (0–1); `0` gives white sparkles.                            |
 
 ![Sparkle preview](patterns/sparkle.webp)
 
@@ -206,17 +205,16 @@ The period is the time in seconds for one complete breath, from dark through bri
 
 ## Gradient
 
-Gradient blends two colors around the ring using a cosine interpolation, so the two ends meet at the seam without a visible join. The result is a smooth two-tone wash where each color dominates one half of the circumference and the mixture between them shifts continuously. It is the most useful base layer in the system: opaque, quiet, and immediately more interesting than a flat fill.
+Gradient spreads two or more colors evenly around the ring and blends each into the next using a cosine interpolation, so neighboring colors meet without a visible join and the last color flows back into the first at the seam. With the default two colors the result is a smooth two-tone wash where each color dominates one half of the circumference; add more colors for a multi-tone wash. It is the most useful base layer in the system: opaque, quiet, and immediately more interesting than a flat fill.
 
 The drift rate slides the whole gradient around the ring, measured in complete cycles per second, and is deliberately small by default — a tenth of a cycle per second takes ten seconds to come back around, which is slow enough that an audience registers the color changing without noticing the movement. Negative values drift the other way and zero holds the gradient still, which is what you want if you are using it to give one side of a dome a different tone from the other.
 
 **Configuration**
 
-| Option           | Default        | Description                                                      |
-| ---------------- | -------------- | ---------------------------------------------------------------- |
-| Color A          | `77, 171, 247` | The first of the two blended colors.                             |
-| Color B          | `247, 77, 77`  | The second of the two blended colors.                            |
-| Drift (cycles/s) | `0.1`          | How fast the gradient slides around the ring; negative reverses. |
+| Option           | Default                          | Description                                                         |
+| ---------------- | -------------------------------- | ------------------------------------------------------------------- |
+| Colors           | `77, 171, 247` and `247, 77, 77` | Colors spread evenly around the ring; at least two, no upper limit. |
+| Drift (cycles/s) | `0.1`                            | How fast the gradient slides around the ring; negative reverses.    |
 
 ![Gradient preview](patterns/gradient.webp)
 
@@ -320,17 +318,16 @@ A front is retired once it has faded below a visible threshold or its two halves
 
 Plasma is the demoscene effect of the same name reduced to one dimension. Three sine fields of different frequencies are summed at each light and the result is read as a hue rather than as a brightness, so the ring is always fully lit and what moves is the color itself: bands of one tone swell, fold into the next and drift apart again without ever repeating exactly. Because the drift rates are unrelated, there is no cycle length to spot, which makes it a good layer to leave running for a long time.
 
-The base hue anchors the palette and the hue range decides how far the field is allowed to wander from it. A narrow range gives a slow tidal shift within one color family, which is the setting that reads as a sophisticated wash; opening it toward `360` turns the ring into a rolling spectrum. Scale is the number of bands laid around the circumference and is rounded to whole turns so the field stays continuous across the seam, while speed is the drift rate in turns per second and takes negative values to reverse it. The layer is fully opaque, so use the shared Opacity control if it should sit over something else.
+The color anchors the palette and the hue range decides how far the field is allowed to wander around its hue, half the range to either side. A narrow range gives a slow tidal shift within one color family, which is the setting that reads as a sophisticated wash; opening it toward `360` turns the ring into a rolling spectrum. The color's saturation and brightness carry over to the whole field, so a paler color gives a more pastel plasma. Scale is the number of bands laid around the circumference and is rounded to whole turns so the field stays continuous across the seam, while speed is the drift rate in turns per second and takes negative values to reverse it. The layer covers the lights at the color's alpha, so use that or the shared Opacity control if it should sit over something else.
 
 **Configuration**
 
-| Option          | Default | Description                                                         |
-| --------------- | ------- | ------------------------------------------------------------------- |
-| Hue (°)         | `200`   | Base hue in degrees (0–360) the field starts from.                  |
-| Hue range (°)   | `140`   | How far the hue wanders from the base; wider gives more colors.     |
-| Scale (turns)   | `2`     | Number of bands around the ring; rounded to whole turns.            |
-| Speed (turns/s) | `0.06`  | Drift rate in full turns per second; negative reverses.             |
-| Saturation      | `0.9`   | HSV saturation (0–1); lower values give a paler, more pastel field. |
+| Option          | Default | Description                                                          |
+| --------------- | ------- | -------------------------------------------------------------------- |
+| Color           | violet  | Center color of the palette; the hue range spreads around it.        |
+| Hue range (°)   | `140`   | How far the hue wanders around the color's; wider gives more colors. |
+| Scale (turns)   | `2`     | Number of bands around the ring; rounded to whole turns.             |
+| Speed (turns/s) | `0.06`  | Drift rate in full turns per second; negative reverses.              |
 
 ![Plasma preview](patterns/plasma.webp)
 
@@ -482,7 +479,7 @@ Rate is the expected number of drops per second and takes the pattern from an oc
 
 Lightning strikes an arc of the ring, flashes it a few times in a quick stutter and then leaves the ring dark for an uneven wait before the next strike. Each strike picks a fresh arc and a fresh number of flashes, and the wait between strikes is drawn from an exponential distribution rather than counted off a clock, so the storm never settles into a rhythm — which is the whole point, since a regular flash reads as a fault rather than as weather.
 
-Strikes per second is the average rate, and flashes is the upper bound on the stutter, with each strike firing a random number up to it. Coverage is how much of the ring a strike lights, though the actual arc is jittered around it so no two strikes are the same size, and decay is how fast each flash falls away — high values give the hard snap of a real bolt, lower ones a rolling sheet-lightning glow. Softness fades the arc out toward both of its ends instead of cutting off at the last light: it is the share of the arc given over to the ramp, so `0` restores a hard-edged block and larger values leave the strike with no flat section at all, just a bright core falling away on both sides.
+Strikes per second is the average rate, and flashes is the upper bound on the stutter, with each strike firing a random number up to it. Coverage is how much of the ring a strike lights, though the actual arc is jittered around it so no two strikes are the same size. Fade in is how long each flash takes to swell to full brightness, and decay is how fast it then falls away — high values give the hard snap of a real bolt, lower ones a rolling sheet-lightning glow. A fade in of `0` flashes at full brightness instantly, which can be jarring in an immersive space such as a dome; even a few hundredths of a second soften the onset without losing the crack. Softness fades the arc out toward both of its ends instead of cutting off at the last light: it is the share of the arc given over to the ramp, so `0` restores a hard-edged block and larger values leave the strike with no flat section at all, just a bright core falling away on both sides.
 
 **Configuration**
 
@@ -491,8 +488,9 @@ Strikes per second is the average rate, and flashes is the upper bound on the st
 | Color               | `200, 220, 255` | The color of the flash.                                            |
 | Strikes (per s)     | `0.4`           | Average strikes per second; the spacing is random.                 |
 | Flashes             | `3`             | Upper bound; each strike fires a random number up to this.         |
-| Coverage (fraction) | `0.4`           | Share of the ring a strike lights, jittered per strike.            |
+| Fade in (s)         | `0.05`          | Time a flash takes to reach full brightness; `0` is instant.       |
 | Decay               | `8`             | Fade rate of a flash; higher gives a harder snap.                  |
+| Coverage (fraction) | `0.4`           | Share of the ring a strike lights, jittered per strike.            |
 | Softness            | `0.35`          | Share of the arc that fades out at each end; `0` cuts off sharply. |
 
 ![Lightning preview](patterns/lightning.webp)
@@ -643,8 +641,10 @@ A **pattern** is one animated layer. The server holds an ordered list of them �
   {
     "name": "base wash",
     "type": "Gradient",
-    "color": { "r": 77, "g": 171, "b": 247 },
-    "color2": { "r": 247, "g": 77, "b": 77 },
+    "colors": [
+      { "r": 77, "g": 171, "b": 247 },
+      { "r": 247, "g": 77, "b": 77 }
+    ],
     "speed": 0.1,
     "enabled": true,
     "opacity": 1
@@ -685,10 +685,10 @@ POST /api/patterns    🔒
   "type": "Gradient",
   "props": {
     "name": "base wash",
-    "r": 77,
-    "g": 171,
-    "b": 247,
-    "color2": { "r": 247, "g": 77, "b": 77 },
+    "colors": [
+      { "r": 77, "g": 171, "b": 247 },
+      { "r": 247, "g": 77, "b": 77 }
+    ],
     "speed": 0.1,
     "opacity": 1
   }
@@ -700,7 +700,7 @@ Response: `201 { "name": "base wash" }`.
 Note the asymmetry between the response object and the `props` you send:
 
 - The **primary color** — the field named `color` in the parameter tables — is sent **flattened** as top-level `r`, `g`, `b` (and optionally `a`) in `props`, not as a nested object.
-- Any **secondary color** (`color2`) and any **color list** (`colors`, used by Meteors) stay **nested** `{ "r", "g", "b" }` objects.
+- Any **secondary color** (`color2`) and any **color list** (`colors`, used by Gradient and Meteors) stay **nested** `{ "r", "g", "b" }` objects.
 - `props` must include `name` and **every** parameter listed for the type (there are no server-side defaults on creation). `opacity` is optional and defaults to `1`.
 - `enabled` is **not** accepted here; a new layer is always enabled. Mute it afterwards with the enabled endpoint.
 - **Select** parameters (`direction`, `mode`, `fit`, …) take the numeric `value`, never the label string.
@@ -991,8 +991,9 @@ POST /api/patterns/clear
 // 3. a gradient wash on the bottom
 POST /api/patterns
 { "type": "Gradient",
-  "props": { "name": "wash", "r": 20, "g": 30, "b": 80,
-             "color2": { "r": 80, "g": 20, "b": 60 }, "speed": 0.05 } }
+  "props": { "name": "wash",
+             "colors": [{ "r": 20, "g": 30, "b": 80 }, { "r": 80, "g": 20, "b": 60 }],
+             "speed": 0.05 } }
 // → 201 { "name": "wash" }
 
 // 4. a white comet on top, at half opacity
@@ -1039,13 +1040,13 @@ Reminder: in a `props` body the field named `color` below is sent flattened as `
 
 ### Sparkle — `type: "Sparkle"`
 
-| Parameter    | Range | Default |
-| ------------ | ----- | ------- |
-| `density`    | ≥0    | `0.14`  |
-| `decay`      | ≥0    | `3`     |
-| `hue`        | 0–360 | `0`     |
-| `hueRange`   | 0–360 | `0`     |
-| `saturation` | 0–1   | `0`     |
+| Parameter  | Range             | Default         |
+| ---------- | ----------------- | --------------- |
+| `color`    | 0–255 per channel | `255, 255, 255` |
+| `density`  | ≥0                | `0.14`          |
+| `attack`   | ≥0                | `0`             |
+| `decay`    | ≥0                | `3`             |
+| `hueRange` | 0–360             | `0`             |
 
 ### Rainbow — `type: "Rainbow"`
 
@@ -1096,11 +1097,10 @@ Reminder: in a `props` body the field named `color` below is sent flattened as `
 
 ### Gradient — `type: "Gradient"`
 
-| Parameter    | Range             | Default        |
-| ------------ | ----------------- | -------------- |
-| `color` (A)  | 0–255 per channel | `77, 171, 247` |
-| `color2` (B) | 0–255 per channel | `247, 77, 77`  |
-| `speed`      | any               | `0.1`          |
+| Parameter | Range                               | Default                          |
+| --------- | ----------------------------------- | -------------------------------- |
+| `colors`  | 2 or more colors, 0–255 per channel | `77, 171, 247` and `247, 77, 77` |
+| `speed`   | any                                 | `0.1`                            |
 
 ### Color Cycle — `type: "ColorCycle"`
 
@@ -1148,13 +1148,12 @@ Reminder: in a `props` body the field named `color` below is sent flattened as `
 
 ### Plasma — `type: "Plasma"`
 
-| Parameter    | Range | Default |
-| ------------ | ----- | ------- |
-| `hue`        | 0–360 | `200`   |
-| `hueRange`   | 0–360 | `140`   |
-| `scale`      | >0    | `2`     |
-| `speed`      | any   | `0.06`  |
-| `saturation` | 0–1   | `0.9`   |
+| Parameter  | Range             | Default        |
+| ---------- | ----------------- | -------------- |
+| `color`    | 0–255 per channel | `140, 26, 255` |
+| `hueRange` | 0–360             | `140`          |
+| `scale`    | >0                | `2`            |
+| `speed`    | any               | `0.06`         |
 
 ### Interference — `type: "Interference"`
 
@@ -1236,6 +1235,7 @@ Reminder: in a `props` body the field named `color` below is sent flattened as `
 | `rate`     | >0                | `0.4`           |
 | `flashes`  | 1–10              | `3`             |
 | `coverage` | >0…1              | `0.4`           |
+| `attack`   | ≥0 (s)            | `0.05`          |
 | `decay`    | >0                | `8`             |
 | `softness` | 0–1               | `0.35`          |
 
